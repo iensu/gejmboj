@@ -27,7 +27,7 @@ instruction_group! {
                 flags |= MASK_FLAG_HALF_CARRY;
             }
 
-            registers.set_double(&DoubleRegister::HL, sp);
+            registers.set_double(DoubleRegister::HL, sp);
             registers.set_flags(flags);
 
             Ok(MachineCycles::new(3))

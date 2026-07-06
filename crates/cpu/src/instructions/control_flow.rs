@@ -24,7 +24,7 @@ instruction_group! {
 
         /// Unconditional jump to location specified by register HL
         JP_HL() [1] => {
-            registers.PC = registers.get_double(&DoubleRegister::HL);
+            registers.PC = registers.get_double(DoubleRegister::HL);
             Ok(MachineCycles::new(1))
         }
 
@@ -193,32 +193,35 @@ mod tests {
     fn jp_jumps_to_address() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        let instruction = ControlFlow::JP(0xBADA);
+        let addr = 0xBADA;
 
-        assert_eq!(0, registers.PC);
+        let instruction = ControlFlow::JP(addr);
+
+        assert!(registers.PC != addr);
         instruction
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0xBADA, registers.PC);
+        assert_eq!(addr, registers.PC);
     }
 
     #[test]
     fn jpc_jumps_to_location_if_condition_if_fulfilled() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        let instruction = ControlFlow::JPC(0xBADA, Condition::Carry);
+        let addr = 0xBADA;
+        let instruction = ControlFlow::JPC(addr, Condition::Carry);
 
         let mut cycles = instruction
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0, registers.PC);
+        assert!(registers.PC != addr);
         assert_eq!(3, cycles.value());
 
         registers.set_flags(MASK_FLAG_CARRY);
         cycles = instruction
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0xBADA, registers.PC);
+        assert_eq!(addr, registers.PC);
         assert_eq!(4, cycles.value());
     }
 
@@ -228,7 +231,7 @@ mod tests {
 
         let instruction = ControlFlow::JP_HL();
 
-        registers.set_double(&DoubleRegister::HL, 0xBADA);
+        registers.set_double(DoubleRegister::HL, 0xBADA);
         instruction
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();

@@ -68,10 +68,10 @@ instruction_group! {
             let new_value = value | bit_mask;
 
             if let Some(r) = register {
-                registers.set_single(&r, new_value);
+                registers.set_single(r, new_value);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), new_value);
+                memory.set(registers.get_double(DoubleRegister::HL), new_value);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -83,10 +83,10 @@ instruction_group! {
             let new_value = value & !bit_mask;
 
             if let Some(r) = register {
-                registers.set_single(&r, new_value);
+                registers.set_single(r, new_value);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), new_value);
+                memory.set(registers.get_double(DoubleRegister::HL), new_value);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -145,7 +145,7 @@ mod tests {
     fn bit_sets_zero_flag_to_zero_if_specified_bit_is_one() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0x80);
+        registers.set_single(SingleRegister::A, 0x80);
 
         Bit::BIT(0b01_111_111)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
@@ -158,7 +158,7 @@ mod tests {
     fn bit_sets_zero_flag_to_one_if_specified_bit_is_zero() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::L, 0xEF);
+        registers.set_single(SingleRegister::L, 0xEF);
 
         Bit::BIT(0b01_100_101)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
@@ -254,7 +254,7 @@ mod tests {
             Bit::SET(operand)
                 .execute(&mut registers, &mut memory, &mut cpu_flags)
                 .unwrap();
-            assert_eq!(expected, registers.get_single(&SingleRegister::A));
+            assert_eq!(expected, registers.get_single(SingleRegister::A));
             registers.clear();
         }
     }
@@ -263,7 +263,7 @@ mod tests {
     fn set_sets_the_specified_bit_to_one_in_memory() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_double(&DoubleRegister::HL, 0xABCD);
+        registers.set_double(DoubleRegister::HL, 0x8000);
 
         for (operand, expected) in [
             (0b11_000_110, 0b0000_0001),
@@ -275,14 +275,14 @@ mod tests {
             (0b11_110_110, 0b0100_0000),
             (0b11_111_110, 0b1000_0000),
         ] {
-            memory.set(registers.get_double(&DoubleRegister::HL), 0);
+            memory.set(registers.get_double(DoubleRegister::HL), 0);
             Bit::SET(operand)
                 .execute(&mut registers, &mut memory, &mut cpu_flags)
                 .unwrap();
 
             assert_eq!(
                 expected,
-                memory.get(registers.get_double(&DoubleRegister::HL))
+                memory.get(registers.get_double(DoubleRegister::HL))
             );
         }
     }
@@ -341,13 +341,13 @@ mod tests {
             (0b10_110_111, 0b1011_1111),
             (0b10_111_111, 0b0111_1111),
         ] {
-            registers.set_single(&SingleRegister::A, 0xFF);
+            registers.set_single(SingleRegister::A, 0xFF);
 
             Bit::RES(operand)
                 .execute(&mut registers, &mut memory, &mut cpu_flags)
                 .unwrap();
 
-            assert_eq!(expected, registers.get_single(&SingleRegister::A));
+            assert_eq!(expected, registers.get_single(SingleRegister::A));
         }
     }
 
@@ -355,7 +355,7 @@ mod tests {
     fn res_resets_the_specified_bit_to_zero_in_memory() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_double(&DoubleRegister::HL, 0xABCD);
+        registers.set_double(DoubleRegister::HL, 0x8000);
 
         for (operand, expected) in [
             (0b10_000_110, 0b1111_1110),
@@ -367,7 +367,7 @@ mod tests {
             (0b10_110_110, 0b1011_1111),
             (0b10_111_110, 0b0111_1111),
         ] {
-            memory.set(registers.get_double(&DoubleRegister::HL), 0xFF);
+            memory.set(registers.get_double(DoubleRegister::HL), 0xFF);
 
             Bit::RES(operand)
                 .execute(&mut registers, &mut memory, &mut cpu_flags)
@@ -375,7 +375,7 @@ mod tests {
 
             assert_eq!(
                 expected,
-                memory.get(registers.get_double(&DoubleRegister::HL))
+                memory.get(registers.get_double(DoubleRegister::HL))
             );
         }
     }

@@ -115,7 +115,7 @@ instruction_group! {
         /// and subtraction, especially when no micro-processor is involved since the necessary circuit becomes a lot simpler. A
         /// common use-case is Seven Segment Displays where each display represents a digit.
         DAA() [1] => {
-            let mut a = registers.get_single(&SingleRegister::A);
+            let mut a = registers.get_single(SingleRegister::A);
             let mut adjustment = 0;
             let mut flags = 0;
 
@@ -150,7 +150,7 @@ instruction_group! {
                 flags |= MASK_FLAG_ZERO;
             }
 
-            registers.set_single(&SingleRegister::A,a);
+            registers.set_single(SingleRegister::A,a);
             registers.set_flags(flags);
             Ok(MachineCycles::new(1))
         }
@@ -160,11 +160,11 @@ instruction_group! {
             let flags = registers.get_flags();
             let flags = flags | 0b0110_0000; // Set N and H
 
-            let value = registers.get_single(&SingleRegister::A);
+            let value = registers.get_single(SingleRegister::A);
             let value = value ^ 0b1111_1111; // Flip all bits
 
             registers.set_flags(flags);
-            registers.set_single(&SingleRegister::A, value);
+            registers.set_single(SingleRegister::A, value);
             Ok(MachineCycles::new(1))
         }
     }
@@ -332,7 +332,7 @@ mod tests {
     fn daa_flips_sets_the_zero_flag() {
         let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0);
+        registers.set_single(SingleRegister::A, 0);
 
         Misc::DAA()
             .execute(&mut registers, &mut bus, &mut cpu_flags)
@@ -340,7 +340,7 @@ mod tests {
 
         assert!(registers.is_zero());
 
-        registers.set_single(&SingleRegister::A, 6);
+        registers.set_single(SingleRegister::A, 6);
 
         Misc::DAA()
             .execute(&mut registers, &mut bus, &mut cpu_flags)
@@ -355,25 +355,25 @@ mod tests {
 
         let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0x45);
-        registers.set_single(&SingleRegister::B, 0x38);
+        registers.set_single(SingleRegister::A, 0x45);
+        registers.set_single(SingleRegister::B, 0x38);
 
         ALU8Bit::ADD(SingleRegister::B)
             .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0x7D, registers.get_single(&SingleRegister::A));
+        assert_eq!(0x7D, registers.get_single(SingleRegister::A));
         assert!(!registers.is_negative());
 
         Misc::DAA()
             .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0x7D + 0x06, registers.get_single(&SingleRegister::A));
+        assert_eq!(0x7D + 0x06, registers.get_single(SingleRegister::A));
         assert!(!registers.is_carry());
 
         ALU8Bit::SUB(SingleRegister::B)
             .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0x83 - 0x38, registers.get_single(&SingleRegister::A));
+        assert_eq!(0x83 - 0x38, registers.get_single(SingleRegister::A));
         assert!(registers.is_negative());
 
         Misc::DAA()
@@ -381,7 +381,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             0x4Bu8.wrapping_add(0xFA),
-            registers.get_single(&SingleRegister::A)
+            registers.get_single(SingleRegister::A)
         );
     }
 
@@ -419,19 +419,19 @@ mod tests {
     fn cpl_flips_all_bits_in_the_a_register() {
         let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0b0000_0000);
+        registers.set_single(SingleRegister::A, 0b0000_0000);
 
         Misc::CPL()
             .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(0b1111_1111, registers.get_single(&SingleRegister::A));
+        assert_eq!(0b1111_1111, registers.get_single(SingleRegister::A));
 
         Misc::CPL()
             .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(0b0000_0000, registers.get_single(&SingleRegister::A));
+        assert_eq!(0b0000_0000, registers.get_single(SingleRegister::A));
     }
 
     #[test]

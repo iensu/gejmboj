@@ -1,6 +1,7 @@
 #![allow(clippy::missing_panics_doc, clippy::missing_errors_doc)]
 
 pub mod bus;
+pub mod cartridge;
 pub mod cpu;
 pub mod cycles;
 pub mod errors;

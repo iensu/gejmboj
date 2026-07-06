@@ -8,6 +8,7 @@ A Game Boy emulator. This project is in progress and will most likely stay that 
 
 ## References
 
+* https://gbdev.io/pandocs/
 * https://gekkio.fi/files/gb-docs/gbctr.pdf
 * https://mgba-emu.github.io/gbdoc/
 * http://gameboy.mongenel.com/asmschool.html

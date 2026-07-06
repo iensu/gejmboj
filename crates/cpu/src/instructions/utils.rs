@@ -28,12 +28,12 @@ pub fn get_register_value(
 ) -> (u8, Option<SingleRegister>) {
     match into_bits(operand) {
         (_, _, _, _, _, 1, 1, 0) => {
-            let value = bus.get(registers.get_double(&DoubleRegister::HL));
+            let value = bus.get(registers.get_double(DoubleRegister::HL));
             (value, None)
         }
         (_, _, _, _, _, a, b, c) => {
             let r = (a, b, c).into();
-            let value = registers.get_single(&r);
+            let value = registers.get_single(r);
             (value, Some(r))
         }
     }
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn get_register_value_gets_the_correct_registers() {
         let registers = Registers::new();
-        let bus = Bus::new();
+        let bus = Bus::new_no_mbc();
 
         for (operand, expected_register) in [
             (0b000, Some(SingleRegister::B)),
@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn get_register_value_gets_the_correct_single_register_values() {
         let mut registers = Registers::new();
-        let bus = Bus::new();
+        let bus = Bus::new_no_mbc();
 
         for (operand, register, value) in [
             (0b000, SingleRegister::B, 1),
@@ -92,7 +92,7 @@ mod tests {
             (0b101, SingleRegister::L, 6),
             (0b111, SingleRegister::A, 7),
         ] {
-            registers.set_single(&register, value);
+            registers.set_single(register, value);
             let (result, _) = get_register_value(&registers, &bus, operand);
             assert_eq!(value, result);
         }
@@ -101,10 +101,10 @@ mod tests {
     #[test]
     fn get_register_value_gets_the_correct_value_for_hl() {
         let mut registers = Registers::new();
-        let mut bus = Bus::new();
+        let mut bus = Bus::new_no_mbc();
 
-        registers.set_double(&DoubleRegister::HL, 0xAB);
-        bus.set(0xAB, 0xCD);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        bus.set(0x8000, 0xCD);
 
         let (result, _) = get_register_value(&registers, &bus, 0b110);
         assert_eq!(0xCD, result);

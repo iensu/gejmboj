@@ -21,7 +21,13 @@
 
 use std::fmt::Display;
 
-use crate::{cycles::MachineCycles, errors::CpuError, interrupts::Interrupt};
+use crate::{
+    cartridge::{
+        CART_ADDR_RAM_END, CART_ADDR_RAM_START, CART_ADDR_ROM_END, CART_ADDR_ROM_START, Cartridge,
+    },
+    cycles::MachineCycles,
+    interrupts::Interrupt,
+};
 
 pub const MASK_TIMER_ENABLED: u8 = 0b0000_0100;
 const MASK_TIMER_SELECT: u8 = 0b0000_0011;
@@ -79,17 +85,12 @@ pub struct Bus {
     clock: Clock,
     timer_enabled: bool,
     timer_reset_t_cycles: Option<u8>,
-}
-
-impl Default for Bus {
-    fn default() -> Self {
-        Self::new()
-    }
+    cartridge: Cartridge,
 }
 
 impl Bus {
     #[must_use]
-    pub fn new() -> Self {
+    pub fn new(cartridge: Cartridge) -> Self {
         Self {
             counter: 0,
             // 65536 bytes which is 0xFFFF + 1
@@ -97,6 +98,7 @@ impl Bus {
             clock: Clock::default(),
             timer_enabled: false,
             timer_reset_t_cycles: None,
+            cartridge,
         }
     }
 
@@ -176,23 +178,6 @@ impl Bus {
         }
     }
 
-    /// Load bytes into memory starting at 0x0000.
-    ///
-    /// Returns an error if the `data` size exceeds the maximum memory size.
-    pub fn load(&mut self, data: &[u8]) -> Result<(), CpuError> {
-        let data_size = data.len();
-        if data_size > 0x8000 {
-            return Err(CpuError::MemoryExceeded {
-                size: data_size,
-                max: 0x8000,
-            });
-        }
-
-        self.memory[..data.len()].copy_from_slice(data);
-
-        Ok(())
-    }
-
     /// Returns true if there is a pending interrupt.
     #[must_use]
     pub fn has_pending_interrupt(&self) -> bool {
@@ -208,12 +193,13 @@ impl Bus {
     ///
     /// ```
     /// # use gejmboj_cpu::bus::Bus;
-    /// let mut bus = Bus::new();
+    /// # use gejmboj_cpu::cartridge::Cartridge;
+    /// let mut bus = Bus::new(Cartridge::default());
     /// let value = 0xAB;
     ///
-    /// bus.set(0, value);
+    /// bus.set(0x8000, value);
     ///
-    /// assert_eq!(value, bus.get(0));
+    /// assert_eq!(value, bus.get(0x8000));
     /// ```
     pub fn set(&mut self, location: u16, value: u8) {
         match location {
@@ -226,9 +212,10 @@ impl Bus {
                 self.clock = Clock::from(value);
                 self.memory[location as usize] = value;
             }
-            _ => {
-                self.memory[location as usize] = value;
+            CART_ADDR_ROM_START..=CART_ADDR_ROM_END | CART_ADDR_RAM_START..=CART_ADDR_RAM_END => {
+                self.cartridge.set(location, value);
             }
+            _ => self.memory[location as usize] = value,
         }
     }
 
@@ -236,21 +223,23 @@ impl Bus {
     ///
     /// ```
     /// # use gejmboj_cpu::bus::Bus;
-    /// let mut bus = Bus::new();
+    /// # use gejmboj_cpu::cartridge::Cartridge;
+    /// let mut bus = Bus::new(Cartridge::default());
     /// let value = 0xAB;
     ///
-    /// bus.set(0, value);
+    /// bus.set(0x8000, value);
     ///
-    /// assert_eq!(value, bus.get(0));
+    /// assert_eq!(value, bus.get(0x8000));
     /// ```
     #[must_use]
     pub fn get(&self, location: u16) -> u8 {
-        let data = self.memory[location as usize];
-
         match location {
-            ADDR_IF => data | 0b1110_0000,
+            ADDR_IF => self.memory[location as usize] | 0b1110_0000,
             ADDR_DIV => (self.counter >> 8) as u8,
-            _ => data,
+            CART_ADDR_ROM_START..=CART_ADDR_ROM_END | CART_ADDR_RAM_START..=CART_ADDR_RAM_END => {
+                self.cartridge.get(location)
+            }
+            _ => self.memory[location as usize],
         }
     }
 
@@ -258,12 +247,13 @@ impl Bus {
     ///
     /// ```
     /// # use gejmboj_cpu::bus::Bus;
-    /// let mut bus = Bus::new();
+    /// # use gejmboj_cpu::cartridge::Cartridge;
+    /// let mut bus = Bus::new(Cartridge::default());
     /// let value = 0xABCD;
     ///
-    /// bus.set_u16(42, value);
+    /// bus.set_u16(0x8000, value);
     ///
-    /// assert_eq!(value, bus.get_u16(42));
+    /// assert_eq!(value, bus.get_u16(0x8000));
     /// ```
     #[must_use]
     pub fn get_u16(&self, location: u16) -> u16 {
@@ -277,12 +267,13 @@ impl Bus {
     ///
     /// ```
     /// # use gejmboj_cpu::bus::Bus;
-    /// let mut bus = Bus::new();
+    /// # use gejmboj_cpu::cartridge::Cartridge;
+    /// let mut bus = Bus::new(Cartridge::default());
     /// let value = 0xABCD;
     ///
-    /// bus.set_u16(0, value);
+    /// bus.set_u16(0x8000, value);
     ///
-    /// assert_eq!(value, bus.get_u16(0));
+    /// assert_eq!(value, bus.get_u16(0x8000));
     /// ```
     pub fn set_u16(&mut self, location: u16, value: u16) {
         let [lo, hi] = value.to_le_bytes();
@@ -320,6 +311,15 @@ impl Display for Bus {
 #[cfg(test)]
 impl Bus {
     #[must_use]
+    pub fn new_no_mbc() -> Self {
+        use crate::cartridge::Cartridge;
+
+        Self::new(Cartridge::NoMBC {
+            bytes: vec![0; 0x8000],
+        })
+    }
+
+    #[must_use]
     pub fn with_memory(mut self, values: &[(u16, u8)]) -> Self {
         for (addr, val) in values {
             self.set(*addr, *val);
@@ -331,6 +331,13 @@ impl Bus {
     pub fn with_counter(mut self, value: u16) -> Self {
         self.counter = value;
         self
+    }
+}
+
+#[cfg(test)]
+impl Default for Bus {
+    fn default() -> Self {
+        Self::new_no_mbc()
     }
 }
 
@@ -376,7 +383,7 @@ mod tests {
 
     #[test]
     fn addr_IF_bits_5_to_7_always_return_1() {
-        let mut b = Bus::new();
+        let mut b = Bus::new_no_mbc();
         b.set(ADDR_IF, 0b0001_1111);
         let value = b.get(ADDR_IF);
 
@@ -400,7 +407,7 @@ mod tests {
     #[test]
     fn writes_to_addr_DIV_resets_the_16bit_counter() {
         let div = ADDR_DIV;
-        let mut b = Bus::new().with_counter(0xABCD);
+        let mut b = Bus::new_no_mbc().with_counter(0xABCD);
 
         assert_eq!(0xAB, b.get(div));
         assert_eq!(0xABCD, b.counter);
@@ -409,13 +416,13 @@ mod tests {
         assert_eq!(0, b.get(div));
         assert_eq!(0, b.counter);
 
-        let mut b = Bus::new().with_counter(0xABCD);
+        let mut b = Bus::new_no_mbc().with_counter(0xABCD);
 
         b.set_u16(div - 1, 0xFFFF);
         assert_eq!(0x00FF, b.get_u16(div - 1));
         assert_eq!(0, b.counter);
 
-        let mut b = Bus::new().with_counter(0xABCD);
+        let mut b = Bus::new_no_mbc().with_counter(0xABCD);
 
         b.set_u16(div, 0xFFFF);
         assert_eq!(0xFF00, b.get_u16(div));
@@ -424,7 +431,7 @@ mod tests {
 
     #[test]
     fn tick_advances_the_counter() {
-        let mut b = Bus::new();
+        let mut b = Bus::new_no_mbc();
         assert_eq!(0, b.counter);
 
         let previous = b.counter;
@@ -435,7 +442,7 @@ mod tests {
 
     #[test]
     fn tick_advances_the_counter_in_t_cycles() {
-        let mut b = Bus::new();
+        let mut b = Bus::new_no_mbc();
         assert_eq!(0, b.counter);
 
         b.tick(MachineCycles::new(3));
@@ -445,7 +452,7 @@ mod tests {
 
     #[test]
     fn div_is_updated_every_64_machine_cycles() {
-        let mut b = Bus::new();
+        let mut b = Bus::new_no_mbc();
         assert_eq!(0, b.counter);
         assert_eq!(0, b.get(ADDR_DIV));
 
@@ -464,7 +471,7 @@ mod tests {
 
     #[test]
     fn timer_test_t16_cadence() {
-        let mut bus = Bus::new();
+        let mut bus = Bus::new_no_mbc();
         bus.set(ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T16));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -480,7 +487,7 @@ mod tests {
 
     #[test]
     fn timer_test_t64_cadence() {
-        let mut bus = Bus::new();
+        let mut bus = Bus::new_no_mbc();
         bus.set(ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T64));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -496,7 +503,7 @@ mod tests {
 
     #[test]
     fn timer_test_t256_cadence() {
-        let mut bus = Bus::new();
+        let mut bus = Bus::new_no_mbc();
         bus.set(ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T256));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -512,7 +519,7 @@ mod tests {
 
     #[test]
     fn timer_test_t1024_cadence() {
-        let mut bus = Bus::new();
+        let mut bus = Bus::new_no_mbc();
         bus.set(ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T1024));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -528,7 +535,7 @@ mod tests {
 
     #[test]
     fn timer_test_disabled_timer_works() {
-        let mut bus = Bus::new();
+        let mut bus = Bus::new_no_mbc();
         bus.set(ADDR_TAC, u8::from(Clock::T16));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -552,7 +559,7 @@ mod tests {
 
     #[test]
     fn timer_overflow_reloads_the_timer_after_1_m_cycle() {
-        let mut bus = Bus::new().with_memory(&[
+        let mut bus = Bus::new_no_mbc().with_memory(&[
             (ADDR_TIMA, 0xFF),
             (ADDR_TMA, 0xAB),
             (ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T16)),
@@ -577,24 +584,40 @@ mod tests {
 
     #[test]
     fn has_pending_interrupt_works() {
-        let bus = Bus::new().with_memory(&[(ADDR_IE, 0), (ADDR_IF, 0)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0), (ADDR_IF, 0)]);
 
         assert!(!bus.has_pending_interrupt(), "correctly handles 0 bytes");
 
-        let bus = Bus::new().with_memory(&[(ADDR_IE, 0b0000_0100), (ADDR_IF, 0b0000_0010)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0b0000_0100), (ADDR_IF, 0b0000_0010)]);
 
         assert!(!bus.has_pending_interrupt(), "bits must match");
 
-        let bus = Bus::new().with_memory(&[(ADDR_IE, 0b0000_0100), (ADDR_IF, 0b0000_0100)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0b0000_0100), (ADDR_IF, 0b0000_0100)]);
 
         assert!(bus.has_pending_interrupt(), "identifies pending interrupt");
 
-        let bus = Bus::new().with_memory(&[(ADDR_IE, 0b0001_0000), (ADDR_IF, 0b0001_0100)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0b0001_0000), (ADDR_IF, 0b0001_0100)]);
 
         assert!(bus.has_pending_interrupt(), "bit 4 works");
 
-        let bus = Bus::new().with_memory(&[(ADDR_IE, 0b1110_0000), (ADDR_IF, 0b1110_0000)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0b1110_0000), (ADDR_IF, 0b1110_0000)]);
 
         assert!(!bus.has_pending_interrupt(), "bits 5-7 are ignored");
+    }
+
+    #[test]
+    fn no_ram_cart_set_is_noop() {
+        let mut bus = Bus::new_no_mbc();
+
+        bus.set(CART_ADDR_RAM_START, 0x42);
+
+        assert_eq!(0xFF, bus.get(CART_ADDR_RAM_START));
+    }
+
+    #[test]
+    fn no_ram_cart_get_returns_ff() {
+        let bus = Bus::new_no_mbc();
+
+        assert_eq!(0xFF, bus.get(CART_ADDR_RAM_START));
     }
 }

@@ -174,7 +174,7 @@ instruction_group! {
     /// |-------------|-----------------------------------------------------------|
     /// | `0000_0110` | `(HL)`, the memory contents pointed to by the HL register |
     /// | `0000_0rrr` | 8-bit register `rrr`                                      |
-    RotateShift (registers, memory, _cpu_flags) {
+    RotateShift (registers, bus, _cpu_flags) {
         /// Rotate contents of register A to the left.
         /// Bit 7 is placed in both C and Bit 0.
         ///
@@ -187,9 +187,9 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | A<sup>7</sup> |
         RLCA() [1] => {
-            let value = registers.get_single(&SingleRegister::A);
+            let value = registers.get_single(SingleRegister::A);
             let (result, flags) = Op::RotateLeft(value).execute(0, &OpConfig::default());
-            registers.set_single(&SingleRegister::A, result);
+            registers.set_single(SingleRegister::A, result);
             registers.set_flags(flags);
             Ok(MachineCycles::new(1))
         }
@@ -206,12 +206,12 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | A<sup>7</sup> |
         RLA() [1] => {
-            let value = registers.get_single(&SingleRegister::A);
+            let value = registers.get_single(SingleRegister::A);
             let (result, flags) = Op::RotateLeft(value).execute(
                 registers.get_flags() & MASK_FLAG_CARRY,
                 &OpConfig::builder().add_carry().build(),
             );
-            registers.set_single(&SingleRegister::A, result);
+            registers.set_single(SingleRegister::A, result);
             registers.set_flags(flags);
             Ok(MachineCycles::new(1))
         }
@@ -228,9 +228,9 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | A<sup>0</sup> |
         RRCA() [1] => {
-            let value = registers.get_single(&SingleRegister::A);
+            let value = registers.get_single(SingleRegister::A);
             let (result, flags) = Op::RotateRight(value).execute(0, &OpConfig::default());
-            registers.set_single(&SingleRegister::A, result);
+            registers.set_single(SingleRegister::A, result);
             registers.set_flags(flags);
             Ok(MachineCycles::new(1))
         }
@@ -247,12 +247,12 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | A<sup>0</sup> |
         RRA() [1] => {
-            let value = registers.get_single(&SingleRegister::A);
+            let value = registers.get_single(SingleRegister::A);
             let (result, flags) = Op::RotateRight(value).execute(
                 registers.get_flags() & MASK_FLAG_CARRY,
                 &OpConfig::builder().add_carry().build()
             );
-            registers.set_single(&SingleRegister::A, result);
+            registers.set_single(SingleRegister::A, result);
             registers.set_flags(flags);
             Ok(MachineCycles::new(1))
         }
@@ -270,16 +270,16 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | m<sup>7</sup> |
         RLC(operand: u8) [2] => {
-            let (value, register) = get_register_value(registers, memory, *operand);
+            let (value, register) = get_register_value(registers, bus, *operand);
             let (result, flags) = Op::RotateLeft(value).execute(0, &OpConfig::builder().set_z().build());
 
             registers.set_flags(flags);
 
             if let Some(r) = register {
-                registers.set_single(&r, result);
+                registers.set_single(r, result);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), result);
+                bus.set(registers.get_double(DoubleRegister::HL), result);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -297,7 +297,7 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | m<sup>7</sup> |
         RL(operand: u8) [2] => {
-            let (value, register) = get_register_value(registers, memory, *operand);
+            let (value, register) = get_register_value(registers, bus, *operand);
             let (result, flags) = Op::RotateLeft(value).execute(
                 registers.get_flags() & MASK_FLAG_CARRY,
                 &OpConfig::builder().add_carry().set_z().build()
@@ -306,10 +306,10 @@ instruction_group! {
             registers.set_flags(flags);
 
             if let Some(r) = register {
-                registers.set_single(&r, result);
+                registers.set_single(r, result);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), result);
+                bus.set(registers.get_double(DoubleRegister::HL), result);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -327,16 +327,16 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | m<sup>0</sup> |
         RRC(operand: u8) [2] => {
-            let (value, register) = get_register_value(registers, memory, *operand);
+            let (value, register) = get_register_value(registers, bus, *operand);
             let (result, flags) = Op::RotateRight(value).execute(0, &OpConfig::builder().set_z().build());
 
             registers.set_flags(flags);
 
             if let Some(r) = register {
-                registers.set_single(&r, result);
+                registers.set_single(r, result);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), result);
+                bus.set(registers.get_double(DoubleRegister::HL), result);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -354,7 +354,7 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | m<sup>0</sup> |
         RR(operand: u8) [2] => {
-            let (value, register) = get_register_value(registers, memory, *operand);
+            let (value, register) = get_register_value(registers, bus, *operand);
             let (result, flags) = Op::RotateRight(value).execute(
                 registers.get_flags() & MASK_FLAG_CARRY,
                 &OpConfig::builder().add_carry().set_z().add_carry().build()
@@ -363,10 +363,10 @@ instruction_group! {
             registers.set_flags(flags);
 
             if let Some(r) = register {
-                registers.set_single(&r, result);
+                registers.set_single(r, result);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), result);
+                bus.set(registers.get_double(DoubleRegister::HL), result);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -384,16 +384,16 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | m<sup>7</sup> |
         SLA(operand: u8) [2] => {
-            let (value, register) = get_register_value(registers, memory, *operand);
+            let (value, register) = get_register_value(registers, bus, *operand);
             let (result, flags) = Op::ShiftLeft(value).execute(0, &OpConfig::builder().set_z().build());
 
             registers.set_flags(flags);
 
             if let Some(r) = register {
-                registers.set_single(&r, result);
+                registers.set_single(r, result);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), result);
+                bus.set(registers.get_double(DoubleRegister::HL), result);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -411,16 +411,16 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | m<sup>0</sup> |
         SRA(operand: u8) [2] => {
-            let (value, register) = get_register_value(registers, memory, *operand);
+            let (value, register) = get_register_value(registers, bus, *operand);
             let (result, flags) = Op::ShiftRight(value).execute(0, &OpConfig::builder().set_z().repeat_tail().build());
 
             registers.set_flags(flags);
 
             if let Some(r) = register {
-                registers.set_single(&r, result);
+                registers.set_single(r, result);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), result);
+                bus.set(registers.get_double(DoubleRegister::HL), result);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -438,16 +438,16 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | m<sup>0</sup> |
         SRL(operand: u8) [2] => {
-            let (value, register) = get_register_value(registers, memory, *operand);
+            let (value, register) = get_register_value(registers, bus, *operand);
             let (result, flags) = Op::ShiftRight(value).execute(0, &OpConfig::builder().set_z().build());
 
             registers.set_flags(flags);
 
             if let Some(r) = register {
-                registers.set_single(&r, result);
+                registers.set_single(r, result);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), result);
+                bus.set(registers.get_double(DoubleRegister::HL), result);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -463,7 +463,7 @@ instruction_group! {
         /// | H    | `0`           |
         /// | C    | `0`           |
         SWAP(operand: u8) [2] => {
-            let (value, register) = get_register_value(registers, memory, *operand);
+            let (value, register) = get_register_value(registers, bus, *operand);
 
             let flags = if value == 0 { MASK_FLAG_ZERO } else { 0 };
             registers.set_flags(flags);
@@ -473,10 +473,11 @@ instruction_group! {
             let result = (lo_nibble << 4) + (hi_nibble >> 4);
 
             if let Some(r) = register {
-                registers.set_single(&r, result);
+                registers.set_single(r, result);
                 Ok(MachineCycles::new(2))
             } else {
-                memory.set(registers.get_double(&DoubleRegister::HL), result);
+                eprintln!("HL: {}", registers.get_double(DoubleRegister::HL));
+                bus.set(registers.get_double(DoubleRegister::HL), result);
                 Ok(MachineCycles::new(4))
             }
         }
@@ -504,11 +505,11 @@ mod tests {
     fn rlca_rotates_the_a_register_left() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0b0001_0100);
+        registers.set_single(SingleRegister::A, 0b0001_0100);
         RotateShift::RLCA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0b0010_1000, registers.get_single(&SingleRegister::A));
+        assert_eq!(0b0010_1000, registers.get_single(SingleRegister::A));
     }
 
     #[test]
@@ -526,14 +527,14 @@ mod tests {
         );
         registers.clear();
 
-        registers.set_single(&SingleRegister::A, 0b0101_0101);
+        registers.set_single(SingleRegister::A, 0b0101_0101);
         RotateShift::RLCA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0000_0000, registers.get_flags(), "C should NOT be set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::A, 0b1010_1010);
+        registers.set_single(SingleRegister::A, 0b1010_1010);
         RotateShift::RLCA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -554,11 +555,11 @@ mod tests {
     fn rla_rotates_the_a_register_left() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0b0001_0100);
+        registers.set_single(SingleRegister::A, 0b0001_0100);
         RotateShift::RLA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0b0010_1000, registers.get_single(&SingleRegister::A));
+        assert_eq!(0b0010_1000, registers.get_single(SingleRegister::A));
     }
 
     #[test]
@@ -566,11 +567,11 @@ mod tests {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
         registers.set_flags(MASK_FLAG_CARRY);
-        registers.set_single(&SingleRegister::A, 0b0000_0000);
+        registers.set_single(SingleRegister::A, 0b0000_0000);
         RotateShift::RLA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0b0000_0001, registers.get_single(&SingleRegister::A));
+        assert_eq!(0b0000_0001, registers.get_single(SingleRegister::A));
     }
 
     #[test]
@@ -588,14 +589,14 @@ mod tests {
         );
         registers.clear();
 
-        registers.set_single(&SingleRegister::A, 0b0101_0101);
+        registers.set_single(SingleRegister::A, 0b0101_0101);
         RotateShift::RLA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0000_0000, registers.get_flags(), "C should NOT be set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::A, 0b1010_1010);
+        registers.set_single(SingleRegister::A, 0b1010_1010);
         RotateShift::RLA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -616,16 +617,17 @@ mod tests {
     fn rrca_rotates_the_a_register_right() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0b0010_1000);
+        registers.set_single(SingleRegister::A, 0b0010_1000);
         RotateShift::RRCA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0b0001_0100, registers.get_single(&SingleRegister::A));
+        assert_eq!(0b0001_0100, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn rrca_sets_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
+        registers.set_single(SingleRegister::A, 0);
 
         registers.set_flags(0b1110_0000);
         RotateShift::RRCA()
@@ -636,21 +638,22 @@ mod tests {
             registers.get_flags(),
             "Did not clear Z, N and H"
         );
-        registers.clear();
+        registers.reset();
+        registers.set_flags(0);
 
-        registers.set_single(&SingleRegister::A, 0b0101_0101);
+        registers.set_single(SingleRegister::A, 0b0101_0101);
         RotateShift::RRCA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0001_0000, registers.get_flags(), "C should be set");
-        registers.clear();
+        registers.reset();
+        registers.set_flags(0);
 
-        registers.set_single(&SingleRegister::A, 0b1010_1010);
+        registers.set_single(SingleRegister::A, 0b1010_1010);
         RotateShift::RRCA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0000_0000, registers.get_flags(), "C should NOT be set");
-        registers.clear();
     }
 
     #[test]
@@ -667,11 +670,11 @@ mod tests {
     fn rra_rotates_the_a_register_left() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0b001_01000);
+        registers.set_single(SingleRegister::A, 0b001_01000);
         RotateShift::RRA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0b0001_0100, registers.get_single(&SingleRegister::A));
+        assert_eq!(0b0001_0100, registers.get_single(SingleRegister::A));
     }
 
     #[test]
@@ -679,17 +682,18 @@ mod tests {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
         registers.set_flags(MASK_FLAG_CARRY);
-        registers.set_single(&SingleRegister::A, 0b0000_0000);
+        registers.set_single(SingleRegister::A, 0b0000_0000);
         RotateShift::RRA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0b1000_0000, registers.get_single(&SingleRegister::A));
+        assert_eq!(0b1000_0000, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn rra_sets_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
+        registers.set_single(SingleRegister::A, 0);
         registers.set_flags(0b1110_0000);
         RotateShift::RRA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
@@ -699,21 +703,22 @@ mod tests {
             registers.get_flags(),
             "Did not clear Z, N and H"
         );
-        registers.clear();
+        registers.reset();
+        registers.set_flags(0);
 
-        registers.set_single(&SingleRegister::A, 0b0101_0101);
+        registers.set_single(SingleRegister::A, 0b0101_0101);
         RotateShift::RRA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0001_0000, registers.get_flags(), "C should be set");
-        registers.clear();
+        registers.reset();
+        registers.set_flags(0);
 
-        registers.set_single(&SingleRegister::A, 0b1010_1010);
+        registers.set_single(SingleRegister::A, 0b1010_1010);
         RotateShift::RRA()
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0000_0000, registers.get_flags(), "C should NOT be set");
-        registers.clear();
     }
 
     #[test]
@@ -745,38 +750,41 @@ mod tests {
     fn rlc_rotates_the_correct_register() {
         use std::convert::TryInto;
 
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let value: u8 = 0b0101_0101;
         let expected: u8 = 0b1010_1010;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                bus.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::RLC(operand)
-                .execute(&mut registers, &mut memory, &mut cpu_flags)
+                .execute(&mut registers, &mut bus, &mut cpu_flags)
                 .unwrap();
 
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    bus.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -784,14 +792,14 @@ mod tests {
     fn rlc_handles_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::B, 0b0);
+        registers.set_single(SingleRegister::B, 0b0);
         RotateShift::RLC(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b1000_0000, registers.get_flags(), "Z flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b1000_0000);
+        registers.set_single(SingleRegister::B, 0b1000_0000);
         RotateShift::RLC(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -840,10 +848,13 @@ mod tests {
         let expected: u8 = 0b0001_0100;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::RRC(operand)
@@ -853,19 +864,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -873,14 +884,14 @@ mod tests {
     fn rrc_handles_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::B, 0b0);
+        registers.set_single(SingleRegister::B, 0b0);
         RotateShift::RRC(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b1000_0000, registers.get_flags(), "Z flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b0000_0001);
+        registers.set_single(SingleRegister::B, 0b0000_0001);
         RotateShift::RRC(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -923,10 +934,13 @@ mod tests {
         let expected: u8 = 0b0010_1000;
 
         for operand in 0..8 {
+            registers.set_double(DoubleRegister::HL, 0x8000);
+            registers.set_flags(0);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::RL(operand)
@@ -936,19 +950,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -956,14 +970,14 @@ mod tests {
     fn rl_handles_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::B, 0b0);
+        registers.set_single(SingleRegister::B, 0b0);
         RotateShift::RL(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b1000_0000, registers.get_flags(), "Z flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b1000_0000);
+        registers.set_single(SingleRegister::B, 0b1000_0000);
         RotateShift::RL(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -982,7 +996,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             0b0000_0001,
-            registers.get_single(&SingleRegister::B),
+            registers.get_single(SingleRegister::B),
             "C flag not moved to m0"
         );
 
@@ -1025,10 +1039,13 @@ mod tests {
         let expected: u8 = 0b0001_0100;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::RR(operand)
@@ -1038,19 +1055,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -1058,14 +1075,14 @@ mod tests {
     fn rr_handles_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::B, 0b0);
+        registers.set_single(SingleRegister::B, 0b0);
         RotateShift::RR(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b1000_0000, registers.get_flags(), "Z flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b0000_0001);
+        registers.set_single(SingleRegister::B, 0b0000_0001);
         RotateShift::RR(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -1079,7 +1096,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             0b1000_0000,
-            registers.get_single(&SingleRegister::B),
+            registers.get_single(SingleRegister::B),
             "C flag not moved to m7"
         );
         assert!(!registers.is_carry(), "C flag was still set");
@@ -1121,10 +1138,13 @@ mod tests {
         let expected: u8 = 0b0010_1000;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::SLA(operand)
@@ -1134,19 +1154,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -1154,21 +1174,21 @@ mod tests {
     fn sla_handles_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::B, 0b0);
+        registers.set_single(SingleRegister::B, 0b0);
         RotateShift::SLA(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b1000_0000, registers.get_flags(), "Z flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b1000_0001);
+        registers.set_single(SingleRegister::B, 0b1000_0001);
         RotateShift::SLA(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0001_0000, registers.get_flags(), "C flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b1000_0000);
+        registers.set_single(SingleRegister::B, 0b1000_0000);
         RotateShift::SLA(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -1180,13 +1200,14 @@ mod tests {
     fn sla_sets_the_correct_values() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::D, 0x80);
-        memory.set(registers.get_double(&DoubleRegister::HL), 0xFF);
+        registers.set_single(SingleRegister::D, 0x80);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        memory.set(registers.get_double(DoubleRegister::HL), 0xFF);
 
         RotateShift::SLA(0b010)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0, registers.get_single(&SingleRegister::D));
+        assert_eq!(0, registers.get_single(SingleRegister::D));
         assert!(registers.is_carry());
         assert!(registers.is_zero());
         assert!(!registers.is_half_carry());
@@ -1195,7 +1216,7 @@ mod tests {
         RotateShift::SLA(0b110)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        assert_eq!(0xfe, memory.get(registers.get_double(&DoubleRegister::HL)));
+        assert_eq!(0xfe, memory.get(registers.get_double(DoubleRegister::HL)));
         assert!(registers.is_carry());
         assert!(!registers.is_zero());
         assert!(!registers.is_half_carry());
@@ -1237,10 +1258,13 @@ mod tests {
         let expected: u8 = 0b0001_0100;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::SRA(operand)
@@ -1250,19 +1274,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -1276,10 +1300,13 @@ mod tests {
         let expected: u8 = 0b1101_0100;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::SRA(operand)
@@ -1289,19 +1316,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -1309,21 +1336,21 @@ mod tests {
     fn sra_handles_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::B, 0b0);
+        registers.set_single(SingleRegister::B, 0b0);
         RotateShift::SRA(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b1000_0000, registers.get_flags(), "Z flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b1000_0001);
+        registers.set_single(SingleRegister::B, 0b1000_0001);
         RotateShift::SRA(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0001_0000, registers.get_flags(), "C flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b0000_0001);
+        registers.set_single(SingleRegister::B, 0b0000_0001);
         RotateShift::SRA(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -1366,10 +1393,13 @@ mod tests {
         let expected: u8 = 0b0001_0100;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::SRL(operand)
@@ -1379,19 +1409,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -1405,10 +1435,13 @@ mod tests {
         let expected: u8 = 0b0101_0100;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::SRL(operand)
@@ -1418,19 +1451,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -1438,21 +1471,21 @@ mod tests {
     fn srl_handles_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::B, 0b0);
+        registers.set_single(SingleRegister::B, 0b0);
         RotateShift::SRL(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b1000_0000, registers.get_flags(), "Z flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b1000_0001);
+        registers.set_single(SingleRegister::B, 0b1000_0001);
         RotateShift::SRL(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(0b0001_0000, registers.get_flags(), "C flag not set");
         registers.clear();
 
-        registers.set_single(&SingleRegister::B, 0b0000_0001);
+        registers.set_single(SingleRegister::B, 0b0000_0001);
         RotateShift::SRL(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
@@ -1495,10 +1528,13 @@ mod tests {
         let expected: u8 = 0b1100_0011;
 
         for operand in 0..8 {
+            registers.set_flags(0);
+            registers.set_double(DoubleRegister::HL, 0x8000);
+
             if operand == 0b110 {
-                memory.set(registers.get_double(&DoubleRegister::HL), value);
+                memory.set(registers.get_double(DoubleRegister::HL), value);
             } else {
-                registers.set_single(&operand.try_into().unwrap(), value);
+                registers.set_single(operand.try_into().unwrap(), value);
             }
 
             RotateShift::SWAP(operand)
@@ -1508,19 +1544,19 @@ mod tests {
             if operand == 0b110 {
                 assert_eq!(
                     expected,
-                    memory.get(registers.get_double(&DoubleRegister::HL)),
+                    memory.get(registers.get_double(DoubleRegister::HL)),
                     "Incorrect result for (HL)"
                 );
             } else {
                 let r: SingleRegister = operand.try_into().unwrap();
                 assert_eq!(
                     expected,
-                    registers.get_single(&r),
+                    registers.get_single(r),
                     "Incorrect result for register {r:?}"
                 );
             }
 
-            registers.clear();
+            registers.reset();
         }
     }
 
@@ -1528,7 +1564,7 @@ mod tests {
     fn swap_handles_flags_correctly() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::B, 0b0);
+        registers.set_single(SingleRegister::B, 0b0);
         RotateShift::SWAP(0)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();

@@ -152,14 +152,14 @@ impl CPU {
         writeln!(
             w,
             "A:{:02X} F:{:02X} B:{:02X} C:{:02X} D:{:02X} E:{:02X} H:{:02X} L:{:02X} SP:{:04X} PC:{:04X} PCMEM:{:02X},{:02X},{:02X},{:02X}",
-            registers.get_single(&SingleRegister::A),
-            registers.get_single(&SingleRegister::F),
-            registers.get_single(&SingleRegister::B),
-            registers.get_single(&SingleRegister::C),
-            registers.get_single(&SingleRegister::D),
-            registers.get_single(&SingleRegister::E),
-            registers.get_single(&SingleRegister::H),
-            registers.get_single(&SingleRegister::L),
+            registers.get_single(SingleRegister::A),
+            registers.get_single(SingleRegister::F),
+            registers.get_single(SingleRegister::B),
+            registers.get_single(SingleRegister::C),
+            registers.get_single(SingleRegister::D),
+            registers.get_single(SingleRegister::E),
+            registers.get_single(SingleRegister::H),
+            registers.get_single(SingleRegister::L),
             registers.SP,
             registers.PC,
             bus.get(pc),
@@ -200,6 +200,7 @@ impl CPU {
 #[cfg(test)]
 mod test {
     use crate::bus::{ADDR_IE, ADDR_IF, ADDR_TAC, ADDR_TIMA, ADDR_TMA, Clock, MASK_TIMER_ENABLED};
+    use crate::cartridge::Cartridge;
     use crate::instructions::Condition;
     use crate::interrupts::Interrupt;
     use crate::registers::DoubleRegister;
@@ -211,12 +212,10 @@ mod test {
 
     #[test]
     fn cpu_tick_executes_instructiona() {
-        let mut registers = Registers::new();
-        let mut bus = Bus::new();
-        let mut cpu = CPU::new();
-
         let noop = 0b0000_0000;
-        bus.set_u16(0x0000, noop);
+        let mut registers = Registers::new();
+        let mut bus = Bus::new(Cartridge::default().init(&[(0x0000, noop)]));
+        let mut cpu = CPU::new();
 
         assert_eq!(0, registers.PC);
 
@@ -230,8 +229,7 @@ mod test {
     fn halt_ime_true_basic_scenario_works() {
         let halt = 0b0111_0110;
         let mut registers = Registers::new();
-        let mut bus = Bus::new().with_memory(&[
-            (0x0000, halt),
+        let mut bus = Bus::new(Cartridge::default().init(&[(0x0000, halt)])).with_memory(&[
             (ADDR_IE, Interrupt::Timer.mask()),
             (ADDR_TIMA, 0xFF),
             (ADDR_TMA, 0xAB),
@@ -266,8 +264,7 @@ mod test {
     fn halt_ime_false_basic_scenario_works() {
         let halt = 0b0111_0110;
         let mut registers = Registers::new();
-        let mut bus = Bus::new().with_memory(&[
-            (0x0000, halt),
+        let mut bus = Bus::new(Cartridge::default().init(&[(0x0000, halt)])).with_memory(&[
             (ADDR_IE, Interrupt::Timer.mask()),
             (ADDR_TIMA, 0xFF),
             (ADDR_TMA, 0xAB),
@@ -303,16 +300,15 @@ mod test {
     fn halt_bug_fails_to_increment_pc_on_next_fetch() {
         let halt = 0b0111_0110;
         let inc_hl = 0b0011_0100;
-        let hl_addr = 0xABCD;
+        let hl_addr = 0x8000;
         let mut registers = Registers::new();
-        registers.set_double(&DoubleRegister::HL, hl_addr);
-        let mut bus = Bus::new().with_memory(&[
-            (0x0000, halt),
-            (0x0001, inc_hl),
-            (hl_addr, 10),
-            (ADDR_IE, Interrupt::VBlank.mask()),
-            (ADDR_IF, Interrupt::VBlank.mask()),
-        ]);
+        registers.set_double(DoubleRegister::HL, hl_addr);
+        let mut bus = Bus::new(Cartridge::default().init(&[(0x0000, halt), (0x0001, inc_hl)]))
+            .with_memory(&[
+                (hl_addr, 10),
+                (ADDR_IE, Interrupt::VBlank.mask()),
+                (ADDR_IF, Interrupt::VBlank.mask()),
+            ]);
         let mut cpu = CPU::new();
         cpu.flags.IME = false;
         cpu.flags.IME_scheduled = false;
@@ -340,11 +336,13 @@ mod test {
         let add_n = 0b1100_0110;
         let operand = 1;
         let mut registers = Registers::new();
-        registers.set_single(&SingleRegister::A, 10);
-        let mut bus = Bus::new().with_memory(&[
+        registers.set_single(SingleRegister::A, 10);
+        let mut bus = Bus::new(Cartridge::default().init(&[
             (0x0000, halt),
             (0x0001, add_n),
             (0x0002, operand),
+        ]))
+        .with_memory(&[
             (ADDR_IE, Interrupt::VBlank.mask()),
             (ADDR_IF, Interrupt::VBlank.mask()),
         ]);
@@ -355,31 +353,28 @@ mod test {
 
         let _ = cpu.tick(&mut registers, &mut bus).unwrap();
         assert_eq!(0x0001, registers.PC);
-        assert_eq!(10, registers.get_single(&SingleRegister::A));
+        assert_eq!(10, registers.get_single(SingleRegister::A));
         assert!(cpu.flags.skip_pc_increment);
 
         let _ = cpu.tick(&mut registers, &mut bus).unwrap();
         assert_eq!(0x0002, registers.PC);
-        assert_eq!(10 + add_n, registers.get_single(&SingleRegister::A));
+        assert_eq!(10 + add_n, registers.get_single(SingleRegister::A));
         assert!(!cpu.flags.skip_pc_increment);
 
         let _ = cpu.tick(&mut registers, &mut bus).unwrap();
         assert_eq!(0x0005, registers.PC);
-        assert_eq!(10 + add_n, registers.get_single(&SingleRegister::A));
+        assert_eq!(10 + add_n, registers.get_single(SingleRegister::A));
         assert!(!cpu.flags.skip_pc_increment);
     }
 
     #[test]
     fn cpu_tick_handles_interrupt_scheduling() {
-        let mut registers = Registers::new();
-        let mut bus = Bus::new();
-        let mut cpu = CPU::new();
-
         let ei_op = 0b1111_1011;
         let noop = 0b0000_0000;
 
-        bus.set_u16(0x0000, ei_op);
-        bus.set_u16(0x0002, noop);
+        let mut registers = Registers::new();
+        let mut bus = Bus::new(Cartridge::default().init(&[(0x0000, ei_op), (0x0002, noop)]));
+        let mut cpu = CPU::new();
 
         let (instruction, _) = cpu
             .tick(&mut registers, &mut bus)
@@ -411,15 +406,13 @@ mod test {
 
     #[test]
     fn pc_remains_unchanged_after_jr_fe_instructions() {
+        let jr = 0x18;
+
         let mut registers = Registers::new();
-        let mut bus = Bus::new();
+        let mut bus = Bus::new(Cartridge::default().init(&[(0x0000, jr), (0x0001, 0xFE)]));
         let mut cpu = CPU::new();
 
-        let jr_fe = 0xFE_18; // as BE bytes
-
         let prev_pc = registers.PC;
-
-        bus.set_u16(0x0000, jr_fe);
 
         let (instruction, _) = cpu.tick(&mut registers, &mut bus).unwrap();
 
@@ -433,7 +426,7 @@ mod test {
     #[test]
     fn retc_instruction_works() {
         fn test_retc_instruction(instruction_byte: u8, cond: Condition) {
-            let sp = 0x1234;
+            let sp = 0xFFFD;
             let location = 0xAABB;
 
             let (mut registers, mut memory, mut cpu) =
@@ -491,8 +484,8 @@ mod test {
     fn instruction_priority_works() {
         let pending_interrupts = Interrupt::VBlank.mask() | Interrupt::Timer.mask();
         let mut registers = Registers::new();
-        let mut bus =
-            Bus::new().with_memory(&[(ADDR_IE, pending_interrupts), (ADDR_IF, pending_interrupts)]);
+        let mut bus = Bus::new_no_mbc()
+            .with_memory(&[(ADDR_IE, pending_interrupts), (ADDR_IF, pending_interrupts)]);
         let mut cpu = CPU::new();
         cpu.flags.IME = true;
 
@@ -617,24 +610,29 @@ mod test {
 
     fn setup_conditional_instruction(instruction: u8, operand: Operand) -> (Registers, Bus, CPU) {
         let mut registers = Registers::new();
-        let mut bus = Bus::new();
         let cpu = CPU::new();
 
         registers.reset();
-        bus.reset();
 
         let location = registers.PC;
-        bus.set(location, instruction);
 
-        match operand {
-            Operand::None => {}
+        let cartridge = match operand {
+            Operand::None => Cartridge::default().init(&[(location, instruction)]),
             Operand::U8(x) => {
-                bus.set(location + 1, x);
+                Cartridge::default().init(&[(location, instruction), (location + 1, x)])
             }
             Operand::U16(x) => {
-                bus.set_u16(location + 1, x);
+                let [lo, hi] = x.to_le_bytes();
+                Cartridge::default().init(&[
+                    (location, instruction),
+                    (location + 1, lo),
+                    (location + 2, hi),
+                ])
             }
-        }
+        };
+
+        let mut bus = Bus::new(cartridge);
+        bus.reset();
 
         (registers, bus, cpu)
     }

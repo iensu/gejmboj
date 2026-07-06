@@ -18,8 +18,8 @@ instruction_group! {
         /// | `H`  | Set if carry from bit 11, else reset |
         /// | `C`  | Set if carry from bit 15, else reset |
         ADD_HL(r: DoubleRegister) [1] => {
-            let hl = registers.get_double(&DoubleRegister::HL);
-            let operand = registers.get_double(r);
+            let hl = registers.get_double(DoubleRegister::HL);
+            let operand = registers.get_double(*r);
             let (result, carry) = hl.overflowing_add(operand);
 
             let mut flags = registers.get_flags() & MASK_FLAG_ZERO; // Keep the Z flag unchanged
@@ -29,7 +29,7 @@ instruction_group! {
             if ((hl & 0xFFF) + (operand & 0xFFF)) >= 0x1000 {
                 flags |= MASK_FLAG_HALF_CARRY;
             }
-            registers.set_double(&DoubleRegister::HL, result);
+            registers.set_double(DoubleRegister::HL, result);
             registers.set_flags(flags);
             Ok(MachineCycles::new(2))
         }
@@ -67,8 +67,8 @@ instruction_group! {
         ///
         /// Flags are unaffected.
         INC(r: DoubleRegister) [1] => {
-            let result = registers.get_double(r).wrapping_add(1);
-            registers.set_double(r, result);
+            let result = registers.get_double(*r).wrapping_add(1);
+            registers.set_double(*r, result);
             Ok(MachineCycles::new(2))
         }
 
@@ -76,8 +76,8 @@ instruction_group! {
         ///
         /// Flags are unaffected.
         DEC(r: DoubleRegister) [1] => {
-            let result = registers.get_double(r).wrapping_sub(1);
-            registers.set_double(r, result);
+            let result = registers.get_double(*r).wrapping_sub(1);
+            registers.set_double(*r, result);
             Ok(MachineCycles::new(2))
         }
     }
@@ -104,13 +104,13 @@ mod tests {
     fn addhl_adds_register_to_hl() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_double(&DoubleRegister::BC, 0xAABB);
-        registers.set_double(&DoubleRegister::HL, 0x1122);
+        registers.set_double(DoubleRegister::BC, 0xAABB);
+        registers.set_double(DoubleRegister::HL, 0x1122);
         ALU16Bit::ADD_HL(DoubleRegister::BC)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(0xBBDD, registers.get_double(&DoubleRegister::HL));
+        assert_eq!(0xBBDD, registers.get_double(DoubleRegister::HL));
     }
 
     #[test]
@@ -126,8 +126,8 @@ mod tests {
             (0xFFFF, 0x1111, 0b0000_0000, 0b0011_0000),
             (0xFFFF, 0x1111, 0b1000_0000, 0b1011_0000),
         ] {
-            registers.set_double(&DoubleRegister::HL, hl);
-            registers.set_double(&DoubleRegister::BC, bc);
+            registers.set_double(DoubleRegister::HL, hl);
+            registers.set_double(DoubleRegister::BC, bc);
             registers.set_flags(flags);
 
             ALU16Bit::ADD_HL(DoubleRegister::BC)
@@ -157,12 +157,12 @@ mod tests {
     fn addsp_adds_operand_to_sp() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_double(&DoubleRegister::SP, 0x1122);
+        registers.set_double(DoubleRegister::SP, 0x1122);
         ALU16Bit::ADD_SP(0xAB)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(0x10CD, registers.get_double(&DoubleRegister::SP));
+        assert_eq!(0x10CD, registers.get_double(DoubleRegister::SP));
     }
 
     #[test]
@@ -177,7 +177,7 @@ mod tests {
             (0xFFFF, 0xFF, 0b0000_0000, 0b0011_0000),
             (0xFFFF, 0xFF, 0b1000_0000, 0b0011_0000),
         ] {
-            registers.set_double(&DoubleRegister::SP, sp);
+            registers.set_double(DoubleRegister::SP, sp);
             registers.set_flags(flags);
 
             ALU16Bit::ADD_SP(operand)
@@ -207,19 +207,19 @@ mod tests {
     fn inc_increments_register() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_double(&DoubleRegister::BC, 0xABCD);
+        registers.set_double(DoubleRegister::BC, 0xABCD);
         ALU16Bit::INC(DoubleRegister::BC)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(0xABCE, registers.get_double(&DoubleRegister::BC));
+        assert_eq!(0xABCE, registers.get_double(DoubleRegister::BC));
     }
 
     #[test]
     fn inc_flags_are_unaffected() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_double(&DoubleRegister::BC, 0xABCD);
+        registers.set_double(DoubleRegister::BC, 0xABCD);
         registers.set_flags(0b1111_0000);
         ALU16Bit::INC(DoubleRegister::BC)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
@@ -242,19 +242,19 @@ mod tests {
     fn dec_decrements_register() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_double(&DoubleRegister::BC, 0xABCD);
+        registers.set_double(DoubleRegister::BC, 0xABCD);
         ALU16Bit::DEC(DoubleRegister::BC)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(0xABCC, registers.get_double(&DoubleRegister::BC));
+        assert_eq!(0xABCC, registers.get_double(DoubleRegister::BC));
     }
 
     #[test]
     fn dec_flags_are_unaffected() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
 
-        registers.set_double(&DoubleRegister::BC, 0xABCD);
+        registers.set_double(DoubleRegister::BC, 0xABCD);
         registers.set_flags(0b1111_0000);
         ALU16Bit::DEC(DoubleRegister::BC)
             .execute(&mut registers, &mut memory, &mut cpu_flags)

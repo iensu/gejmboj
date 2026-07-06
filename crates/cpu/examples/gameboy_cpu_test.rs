@@ -2,6 +2,7 @@ use std::{fs, path::PathBuf, str::FromStr};
 
 use gejmboj_cpu::{
     bus::Bus,
+    cartridge::Cartridge,
     cpu::CPU,
     registers::{Registers, SingleRegister},
 };
@@ -65,23 +66,25 @@ fn main() {
 }
 
 fn run_cpu_test(t: &CpuTest) -> Result<(), &'static str> {
-    let mut bus = Bus::new();
+    let mut bytes: Vec<u8> = Vec::with_capacity(t.initial_state.ram.len());
+    for (addr, value) in &t.initial_state.ram {
+        bytes[*addr as usize] = *value;
+    }
+
+    let mut bus = Bus::new(Cartridge::NoMBC { bytes });
     let mut registers = Registers::new();
     let mut cpu = CPU::new();
 
-    registers.set_single(&SingleRegister::A, t.initial_state.a);
-    registers.set_single(&SingleRegister::B, t.initial_state.b);
-    registers.set_single(&SingleRegister::C, t.initial_state.c);
-    registers.set_single(&SingleRegister::D, t.initial_state.d);
-    registers.set_single(&SingleRegister::E, t.initial_state.e);
-    registers.set_single(&SingleRegister::F, t.initial_state.f);
-    registers.set_single(&SingleRegister::H, t.initial_state.h);
-    registers.set_single(&SingleRegister::L, t.initial_state.l);
+    registers.set_single(SingleRegister::A, t.initial_state.a);
+    registers.set_single(SingleRegister::B, t.initial_state.b);
+    registers.set_single(SingleRegister::C, t.initial_state.c);
+    registers.set_single(SingleRegister::D, t.initial_state.d);
+    registers.set_single(SingleRegister::E, t.initial_state.e);
+    registers.set_single(SingleRegister::F, t.initial_state.f);
+    registers.set_single(SingleRegister::H, t.initial_state.h);
+    registers.set_single(SingleRegister::L, t.initial_state.l);
     registers.PC = t.initial_state.pc;
     registers.SP = t.initial_state.sp;
-    for (addr, value) in &t.initial_state.ram {
-        bus.set(*addr, *value);
-    }
 
     let opcode = bus.get(registers.PC - 1);
 
@@ -192,14 +195,14 @@ impl TestSettings {
             .map(|addr| (*addr, bus.get(*addr)))
             .collect();
         Self {
-            a: registers.get_single(&SingleRegister::A),
-            b: registers.get_single(&SingleRegister::B),
-            c: registers.get_single(&SingleRegister::C),
-            d: registers.get_single(&SingleRegister::D),
-            e: registers.get_single(&SingleRegister::E),
-            f: registers.get_single(&SingleRegister::F),
-            h: registers.get_single(&SingleRegister::H),
-            l: registers.get_single(&SingleRegister::L),
+            a: registers.get_single(SingleRegister::A),
+            b: registers.get_single(SingleRegister::B),
+            c: registers.get_single(SingleRegister::C),
+            d: registers.get_single(SingleRegister::D),
+            e: registers.get_single(SingleRegister::E),
+            f: registers.get_single(SingleRegister::F),
+            h: registers.get_single(SingleRegister::H),
+            l: registers.get_single(SingleRegister::L),
             pc: registers.PC,
             sp: registers.SP,
             ram,

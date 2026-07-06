@@ -8,34 +8,34 @@ instruction_group! {
 
         /// Loads 16-bit data into 16-bit register
         LD(r: DoubleRegister, operand: u16) [3] => {
-            registers.set_double(r, *operand);
+            registers.set_double(*r, *operand);
             Ok(MachineCycles::new(3))
         }
 
         /// Loads value from SP into address
         LD_FROM_SP(address: u16) [3] => {
-            let value = registers.get_double(&DoubleRegister::SP);
+            let value = registers.get_double(DoubleRegister::SP);
             memory.set_u16(*address, value);
             Ok(MachineCycles::new(5))
         }
 
         /// Loads data from HL into SP
         LD_HL_TO_SP() [1] => {
-            let value = registers.get_double(&DoubleRegister::HL);
-            registers.set_double(&DoubleRegister::SP, value);
+            let value = registers.get_double(DoubleRegister::HL);
+            registers.set_double(DoubleRegister::SP, value);
             Ok(MachineCycles::new(2))
         }
 
         /// Push data from 16-bit register to stack memory
         PUSH(r: DoubleRegister) [1] => {
             let sp = registers.decrement_sp();
-            if r == &DoubleRegister::AF {
-                let a = registers.get_single(&SingleRegister::A);
-                let flags = registers.get_single(&SingleRegister::F);
+            if *r == DoubleRegister::AF {
+                let a = registers.get_single(SingleRegister::A);
+                let flags = registers.get_single(SingleRegister::F);
                 let value = u16::from_be_bytes([a, flags]);
                 memory.set_u16(sp, value);
             } else {
-                let value = registers.get_double(r);
+                let value = registers.get_double(*r);
                 memory.set_u16(sp, value);
             }
             Ok(MachineCycles::new(4))
@@ -43,9 +43,9 @@ instruction_group! {
 
         /// Pop data from stack memory to 16-bit register
         POP(r: DoubleRegister) [1] => {
-            let sp = registers.get_double(&DoubleRegister::SP);
+            let sp = registers.get_double(DoubleRegister::SP);
             let value = memory.get_u16(sp);
-            registers.set_double(r, value);
+            registers.set_double(*r, value);
             registers.increment_sp();
 
             Ok(MachineCycles::new(3))
@@ -70,7 +70,7 @@ mod tests {
         assert_eq!(3, cycles.value());
         assert_eq!(
             0x1234,
-            registers.get_double(&DoubleRegister::BC),
+            registers.get_double(DoubleRegister::BC),
             "Register BC was not set correctly"
         );
 
@@ -80,7 +80,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             0x1234,
-            registers.get_double(&DoubleRegister::DE),
+            registers.get_double(DoubleRegister::DE),
             "Register DE was not set correctly"
         );
 
@@ -90,7 +90,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             0x1234,
-            registers.get_double(&DoubleRegister::HL),
+            registers.get_double(DoubleRegister::HL),
             "Register HL was not set correctly"
         );
 
@@ -100,7 +100,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             0x1234,
-            registers.get_double(&DoubleRegister::SP),
+            registers.get_double(DoubleRegister::SP),
             "Register SP was not set correctly"
         );
     }
@@ -108,23 +108,23 @@ mod tests {
     #[test]
     fn load_16_bit_data_from_sp_into_address() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
-        registers.set_double(&DoubleRegister::SP, 0x1234);
-        let instruction = Load16Bit::LD_FROM_SP(0xABCD);
+        registers.set_double(DoubleRegister::SP, 0xFFFE);
+        let instruction = Load16Bit::LD_FROM_SP(0x8000);
         let cycles = instruction
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(5, cycles.value());
-        assert_eq!(0x1234, memory.get_u16(0xABCD));
+        assert_eq!(0xFFFE, memory.get_u16(0x8000));
     }
 
     #[test]
     fn load_hl_to_sp() {
         let (mut registers, mut memory, mut cpu_flags) = setup();
-        registers.set_double(&DoubleRegister::HL, 0x1234);
+        registers.set_double(DoubleRegister::HL, 0x1234);
         let stack_pointer_start_address = 0xFFFE;
         assert_eq!(
             stack_pointer_start_address,
-            registers.get_double(&DoubleRegister::SP)
+            registers.get_double(DoubleRegister::SP)
         );
 
         let instruction = Load16Bit::LD_HL_TO_SP();
@@ -132,7 +132,7 @@ mod tests {
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
         assert_eq!(2, cycles.value());
-        assert_eq!(0x1234, registers.get_double(&DoubleRegister::SP));
+        assert_eq!(0x1234, registers.get_double(DoubleRegister::SP));
     }
 
     #[test]
@@ -141,17 +141,17 @@ mod tests {
         let stack_pointer_start_address = 0xFFFE;
         assert_eq!(
             stack_pointer_start_address,
-            registers.get_double(&DoubleRegister::SP)
+            registers.get_double(DoubleRegister::SP)
         );
 
-        registers.set_double(&DoubleRegister::BC, 0x1122);
-        registers.set_double(&DoubleRegister::DE, 0x3344);
-        registers.set_double(&DoubleRegister::HL, 0x5566);
+        registers.set_double(DoubleRegister::BC, 0x1122);
+        registers.set_double(DoubleRegister::DE, 0x3344);
+        registers.set_double(DoubleRegister::HL, 0x5566);
 
         let cycles = Load16Bit::PUSH(DoubleRegister::BC)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        let sp = registers.get_double(&DoubleRegister::SP);
+        let sp = registers.get_double(DoubleRegister::SP);
         assert_eq!(4, cycles.value());
         assert_eq!(stack_pointer_start_address - 2, sp);
         assert_eq!(0x1122, memory.get_u16(sp));
@@ -159,7 +159,7 @@ mod tests {
         let cycles = Load16Bit::PUSH(DoubleRegister::DE)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        let sp = registers.get_double(&DoubleRegister::SP);
+        let sp = registers.get_double(DoubleRegister::SP);
         assert_eq!(4, cycles.value());
         assert_eq!(stack_pointer_start_address - 4, sp);
         assert_eq!(0x3344, memory.get_u16(sp));
@@ -167,7 +167,7 @@ mod tests {
         let cycles = Load16Bit::PUSH(DoubleRegister::HL)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        let sp = registers.get_double(&DoubleRegister::SP);
+        let sp = registers.get_double(DoubleRegister::SP);
         assert_eq!(4, cycles.value());
         assert_eq!(stack_pointer_start_address - 6, sp);
         assert_eq!(0x5566, memory.get_u16(sp));
@@ -179,15 +179,15 @@ mod tests {
         let stack_pointer_start_address = 0xFFFE;
         assert_eq!(
             stack_pointer_start_address,
-            registers.get_double(&DoubleRegister::SP)
+            registers.get_double(DoubleRegister::SP)
         );
 
-        registers.set_double(&DoubleRegister::AF, 0x7780);
+        registers.set_double(DoubleRegister::AF, 0x7780);
 
         let cycles = Load16Bit::PUSH(DoubleRegister::AF)
             .execute(&mut registers, &mut memory, &mut cpu_flags)
             .unwrap();
-        let sp = registers.get_double(&DoubleRegister::SP);
+        let sp = registers.get_double(DoubleRegister::SP);
         assert_eq!(4, cycles.value());
         assert_eq!(stack_pointer_start_address - 2, sp);
         assert_eq!(0x7780, memory.get_u16(sp));
@@ -203,8 +203,8 @@ mod tests {
             .unwrap();
 
         assert_eq!(3, cycles.value());
-        assert_eq!(sp + 2, registers.get_double(&DoubleRegister::SP));
-        assert_eq!(0xABCD, registers.get_double(&DoubleRegister::BC));
+        assert_eq!(sp + 2, registers.get_double(DoubleRegister::SP));
+        assert_eq!(0xABCD, registers.get_double(DoubleRegister::BC));
     }
 
     #[test]
@@ -217,8 +217,8 @@ mod tests {
             .unwrap();
 
         assert_eq!(3, cycles.value());
-        assert_eq!(sp + 2, registers.get_double(&DoubleRegister::SP));
-        assert_eq!(0xABCD, registers.get_double(&DoubleRegister::DE));
+        assert_eq!(sp + 2, registers.get_double(DoubleRegister::SP));
+        assert_eq!(0xABCD, registers.get_double(DoubleRegister::DE));
     }
 
     #[test]
@@ -231,8 +231,8 @@ mod tests {
             .unwrap();
 
         assert_eq!(3, cycles.value());
-        assert_eq!(sp + 2, registers.get_double(&DoubleRegister::SP));
-        assert_eq!(0xABCD, registers.get_double(&DoubleRegister::HL));
+        assert_eq!(sp + 2, registers.get_double(DoubleRegister::SP));
+        assert_eq!(0xABCD, registers.get_double(DoubleRegister::HL));
     }
 
     #[test]
@@ -245,9 +245,9 @@ mod tests {
             .unwrap();
 
         assert_eq!(3, cycles.value());
-        assert_eq!(sp + 2, registers.get_double(&DoubleRegister::SP));
+        assert_eq!(sp + 2, registers.get_double(DoubleRegister::SP));
         // Lowest nibble (4 bits) of the AF register are unwriteable.
-        assert_eq!(0xABC0, registers.get_double(&DoubleRegister::AF));
+        assert_eq!(0xABC0, registers.get_double(DoubleRegister::AF));
     }
 
     #[test]
@@ -260,8 +260,8 @@ mod tests {
             .unwrap();
 
         assert_eq!(3, cycles.value());
-        assert_eq!(sp + 2, registers.get_double(&DoubleRegister::SP));
+        assert_eq!(sp + 2, registers.get_double(DoubleRegister::SP));
         // Flags are set
-        assert_eq!(0b1010_0000, registers.get_single(&SingleRegister::F));
+        assert_eq!(0b1010_0000, registers.get_single(SingleRegister::F));
     }
 }

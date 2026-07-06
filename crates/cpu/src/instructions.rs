@@ -241,6 +241,7 @@ pub fn decode(opcode: u8, pc: u16, bus: &Bus) -> Result<Instruction, CpuError> {
 
 #[cfg(test)]
 mod tests {
+    use crate::cartridge::Cartridge;
     use crate::registers::{DoubleRegister as DR, SingleRegister as SR};
 
     use super::Condition as C;
@@ -253,7 +254,6 @@ mod tests {
     #[test]
     fn decode_with_operand_rotate_shift_instructions_works() {
         let code = 0b1100_1011;
-        let mut bus = Bus::new();
 
         for (operand, instruction) in [
             (0b0000_0111, I::RotateShift(RS::RLC(0b0000_0111))),
@@ -266,7 +266,7 @@ mod tests {
             (0b0011_1111, I::RotateShift(RS::SRL(0b0011_1111))),
         ] {
             let pc = 1;
-            bus.set(pc, operand);
+            let bus = Bus::new(Cartridge::default().init(&[(pc, operand)]));
 
             assert_eq!(
                 instruction,
@@ -279,7 +279,6 @@ mod tests {
     #[test]
     fn decode_with_operand_bit_instructions_works() {
         let code = 0b1100_1011;
-        let mut bus = Bus::new();
 
         for (operand, instruction) in [
             (0b0100_0111, I::Bit(Bit::BIT(0b0100_0111))),
@@ -287,7 +286,7 @@ mod tests {
             (0b1001_0111, I::Bit(Bit::RES(0b1001_0111))),
         ] {
             let pc = 1;
-            bus.set(pc, operand);
+            let bus = Bus::new(Cartridge::default().init(&[(pc, operand)]));
 
             assert_eq!(
                 instruction,
@@ -300,7 +299,7 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines)]
     fn decode_works() {
-        let bus = Bus::new();
+        let bus = Bus::new_no_mbc();
         let pc = 0;
 
         for (code, instruction) in vec![

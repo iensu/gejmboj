@@ -4,7 +4,7 @@
 #[macro_export]
 macro_rules! instruction_group {
     ( $(#[$groupdocs:meta])
-      *$group_name:ident ($r:ident, $m:ident, $c:ident) {
+      *$group_name:ident ($r:ident, $b:ident, $c:ident) {
           $($(#[$itemdocs:meta])*
             $item_name:ident($($operand:ident: $t:tt),*) [ $length:literal ] => $execute:block)+
       }) => {
@@ -19,7 +19,7 @@ macro_rules! instruction_group {
         impl $group_name {
             pub fn execute(&self,
                            $r: &mut $crate::registers::Registers,
-                           $m: &mut $crate::bus::Bus,
+                           $b: &mut $crate::bus::Bus,
                            $c: &mut $crate::cpu::CpuFlags
             ) -> $crate::instructions::InstructionResult {
                 match self {

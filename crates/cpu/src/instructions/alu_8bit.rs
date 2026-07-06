@@ -10,7 +10,7 @@ use crate::{
 
 instruction_group! {
     /// 8-bit ALU (math) instructions
-    ALU8Bit (registers, memory, _cpu_flags) {
+    ALU8Bit (registers, bus, _cpu_flags) {
 
         /// Add value of `SingleRegister` to `A`
         ADD(r: SingleRegister) [1] => {
@@ -18,22 +18,22 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r));
             }
 
-            perform_calculation(&AluOp::Add, registers, registers.get_single(r), false);
+            perform_calculation(AluOp::Add, registers, registers.get_single(*r), false);
 
             Ok(MachineCycles::new(1))
         }
 
         /// Add value of `operand` to `A`
         ADD_N(operand: u8) [2] => {
-            perform_calculation(&AluOp::Add, registers, *operand , false);
+            perform_calculation(AluOp::Add, registers, *operand , false);
 
             Ok(MachineCycles::new(2))
         }
 
         /// Add value of `(HL)` to `A`
         ADD_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
-            perform_calculation(&AluOp::Add, registers, operand, false);
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
+            perform_calculation(AluOp::Add, registers, operand, false);
 
             Ok(MachineCycles::new(2))
         }
@@ -44,22 +44,22 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r));
             }
 
-            perform_calculation(&AluOp::Add, registers, registers.get_single(r), true);
+            perform_calculation(AluOp::Add, registers, registers.get_single(*r), true);
 
             Ok(MachineCycles::new(1))
         }
 
         /// Add value of `operand` and Carry to `A`
         ADC_N(operand: u8) [2] => {
-            perform_calculation(&AluOp::Add, registers, *operand, true);
+            perform_calculation(AluOp::Add, registers, *operand, true);
 
             Ok(MachineCycles::new(2))
         }
 
         /// Add value of `(HL)` and Carry to `A`
         ADC_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
-            perform_calculation(&AluOp::Add, registers, operand, true);
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
+            perform_calculation(AluOp::Add, registers, operand, true);
 
             Ok(MachineCycles::new(2))
         }
@@ -70,25 +70,25 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r));
             }
 
-            let operand = registers.get_single(r);
+            let operand = registers.get_single(*r);
 
-            perform_calculation(&AluOp::Sub, registers, operand, false);
+            perform_calculation(AluOp::Sub, registers, operand, false);
 
             Ok(MachineCycles::new(1))
         }
 
         /// Subtract value of `operand` from A
         SUB_N(operand: u8) [2] => {
-            perform_calculation(&AluOp::Sub, registers, *operand, false);
+            perform_calculation(AluOp::Sub, registers, *operand, false);
 
             Ok(MachineCycles::new(2))
         }
 
         /// Subtract value of `(HL)` from A
         SUB_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
 
-            perform_calculation(&AluOp::Sub, registers, operand, false);
+            perform_calculation(AluOp::Sub, registers, operand, false);
 
             Ok(MachineCycles::new(2))
         }
@@ -99,24 +99,24 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r));
             }
 
-            let operand = registers.get_single(r);
+            let operand = registers.get_single(*r);
 
-            perform_calculation(&AluOp::Sub, registers, operand, true);
+            perform_calculation(AluOp::Sub, registers, operand, true);
 
             Ok(MachineCycles::new(1))
         }
 
         /// Subtract value of `operand` and Carry from A
         SBC_N(operand: u8) [2] => {
-            perform_calculation(&AluOp::Sub, registers, *operand, true);
+            perform_calculation(AluOp::Sub, registers, *operand, true);
 
             Ok(MachineCycles::new(2))
         }
 
         /// Subtract value of `(HL)` and Carry from A
         SBC_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
-            perform_calculation(&AluOp::Sub, registers, operand, true);
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
+            perform_calculation(AluOp::Sub, registers, operand, true);
 
             Ok(MachineCycles::new(2))
         }
@@ -127,22 +127,22 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r))
             }
 
-            perform_calculation(&AluOp::And, registers, registers.get_single(r), false);
+            perform_calculation(AluOp::And, registers, registers.get_single(*r), false);
 
             Ok(MachineCycles::new(1))
         }
 
         /// Logical AND between `operand` and `A`
         AND_N(operand: u8) [2] => {
-            perform_calculation(&AluOp::And, registers, *operand, false);
+            perform_calculation(AluOp::And, registers, *operand, false);
 
             Ok(MachineCycles::new(2))
         }
 
         /// Logical AND between `(HL)` and `A`
         AND_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
-            perform_calculation(&AluOp::And, registers, operand, false);
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
+            perform_calculation(AluOp::And, registers, operand, false);
 
             Ok(MachineCycles::new(2))
         }
@@ -153,23 +153,23 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r))
             }
 
-            let operand = registers.get_single(r);
-            perform_calculation(&AluOp::Or, registers, operand, false);
+            let operand = registers.get_single(*r);
+            perform_calculation(AluOp::Or, registers, operand, false);
 
             Ok(MachineCycles::new(1))
         }
 
         /// Logical OR between `operand` and `A`
         OR_N(operand: u8) [2] => {
-            perform_calculation(&AluOp::Or, registers, *operand, false);
+            perform_calculation(AluOp::Or, registers, *operand, false);
 
             Ok(MachineCycles::new(2))
         }
 
         /// Logical OR between `(HL)` and `A`
         OR_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
-            perform_calculation(&AluOp::Or, registers, operand, false);
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
+            perform_calculation(AluOp::Or, registers, operand, false);
 
             Ok(MachineCycles::new(2))
         }
@@ -180,23 +180,23 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r));
             }
 
-            let operand = registers.get_single(r);
-            perform_calculation(&AluOp::Xor, registers, operand, false);
+            let operand = registers.get_single(*r);
+            perform_calculation(AluOp::Xor, registers, operand, false);
 
             Ok(MachineCycles::new(1))
         }
 
         /// Logical XOR between `operand` and `A`
         XOR_N(operand: u8) [2] => {
-            perform_calculation(&AluOp::Xor, registers, *operand, false);
+            perform_calculation(AluOp::Xor, registers, *operand, false);
 
             Ok(MachineCycles::new(2))
         }
 
         /// Logical XOR between `(HL)` and `A`
         XOR_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
-            perform_calculation(&AluOp::Xor, registers, operand, false);
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
+            perform_calculation(AluOp::Xor, registers, operand, false);
 
             Ok(MachineCycles::new(2))
         }
@@ -209,8 +209,8 @@ instruction_group! {
             if *r == SingleRegister::F {
                 return Err(CpuError::UnsupportedSingleRegister(*r));
             }
-            let operand = registers.get_single(r);
-            let a = registers.get_single(&SingleRegister::A);
+            let operand = registers.get_single(*r);
+            let a = registers.get_single(SingleRegister::A);
 
             let (_, flags) = AluOp::Cp.calculate(a, operand, false);
 
@@ -220,7 +220,7 @@ instruction_group! {
 
         /// Compare `operand` and `A`
         CP_N(operand: u8) [2] => {
-            let a = registers.get_single(&SingleRegister::A);
+            let a = registers.get_single(SingleRegister::A);
 
             let (_, flags) = AluOp::Cp.calculate(a, *operand, false);
 
@@ -231,8 +231,8 @@ instruction_group! {
 
         /// Compare `(HL)` and `A`
         CP_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
-            let a = registers.get_single(&SingleRegister::A);
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
+            let a = registers.get_single(SingleRegister::A);
 
             let (_, flags) = AluOp::Cp.calculate(a, operand, false);
 
@@ -249,12 +249,12 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r));
             }
 
-            let operand = registers.get_single(r);
+            let operand = registers.get_single(*r);
             let (result, flags) = AluOp::Add.calculate(operand, 1, false);
             // Set Carry if already set, otherwise reset
             let flags = if registers.is_carry() { flags | MASK_FLAG_CARRY } else { flags & 0b1110_0000 };
 
-            registers.set_single(r, result);
+            registers.set_single(*r, result);
             registers.set_flags(flags);
 
             Ok(MachineCycles::new(1))
@@ -264,12 +264,12 @@ instruction_group! {
         ///
         /// The Carry flag is unaffected by this instruction.
         INC_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
             let (result, flags) = AluOp::Add.calculate(operand, 1, false);
             // Set Carry if already set, otherwise reset
             let flags = if registers.is_carry() { flags | MASK_FLAG_CARRY } else { flags & 0b1110_0000 };
 
-            memory.set(registers.get_double(&DoubleRegister::HL), result);
+            bus.set(registers.get_double(DoubleRegister::HL), result);
             registers.set_flags(flags);
 
             Ok(MachineCycles::new(3))
@@ -283,12 +283,12 @@ instruction_group! {
                 return Err(CpuError::UnsupportedSingleRegister(*r));
             }
 
-            let operand = registers.get_single(r);
+            let operand = registers.get_single(*r);
             let (result, flags) = AluOp::Sub.calculate(operand, 1, false);
             // Set Carry if already set, otherwise reset
             let flags = if registers.is_carry() { flags | MASK_FLAG_CARRY } else { flags & 0b1110_0000 };
 
-            registers.set_single(r, result);
+            registers.set_single(*r, result);
             registers.set_flags(flags);
 
             Ok(MachineCycles::new(1))
@@ -298,12 +298,12 @@ instruction_group! {
         ///
         /// The Carry flag is unaffected by this instruction.
         DEC_HL() [1] => {
-            let operand = memory.get(registers.get_double(&DoubleRegister::HL));
+            let operand = bus.get(registers.get_double(DoubleRegister::HL));
             let (result, flags) = AluOp::Sub.calculate(operand, 1, false);
             // Set Carry if already set, otherwise reset
             let flags = if registers.is_carry() { flags | MASK_FLAG_CARRY } else { flags & 0b1110_0000 };
 
-            memory.set(registers.get_double(&DoubleRegister::HL), result);
+            bus.set(registers.get_double(DoubleRegister::HL), result);
             registers.set_flags(flags);
 
             Ok(MachineCycles::new(3))
@@ -311,15 +311,16 @@ instruction_group! {
     }
 }
 
-fn perform_calculation(op: &AluOp, registers: &mut Registers, operand: u8, add_carry: bool) {
-    let a = registers.get_single(&SingleRegister::A);
+fn perform_calculation(op: AluOp, registers: &mut Registers, operand: u8, add_carry: bool) {
+    let a = registers.get_single(SingleRegister::A);
 
     let (result, flags) = op.calculate(a, operand, add_carry && registers.is_carry());
 
-    registers.set_single(&SingleRegister::A, result);
+    registers.set_single(SingleRegister::A, result);
     registers.set_flags(flags);
 }
 
+#[derive(Debug, Clone, Copy)]
 enum AluOp {
     Sub,
     Add,
@@ -330,8 +331,8 @@ enum AluOp {
 }
 
 impl AluOp {
-    pub fn calculate(&self, a: u8, operand: u8, include_carry: bool) -> (u8, u8) {
-        match &self {
+    pub fn calculate(self, a: u8, operand: u8, include_carry: bool) -> (u8, u8) {
+        match self {
             Self::Sub | Self::Cp => {
                 let a: u16 = a.into();
                 let a_expanded: u16 = 0xFF00 | a;
@@ -348,6 +349,8 @@ impl AluOp {
                 if result & 0xF00 != 0xF00 {
                     flags |= MASK_FLAG_CARRY; // Set C
                 }
+
+                eprintln!("result: {result}");
 
                 #[allow(clippy::cast_possible_truncation)]
                 let result = result as u8;
@@ -414,10 +417,10 @@ mod tests {
 
     #[test]
     fn add_takes_one_machine_cycle() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::ADD(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value());
@@ -425,29 +428,29 @@ mod tests {
 
     #[test]
     fn add_adds_value_of_register_to_a() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 1);
-        registers.set_single(&SingleRegister::B, 2);
+        registers.set_single(SingleRegister::A, 1);
+        registers.set_single(SingleRegister::B, 2);
 
         ALU8Bit::ADD(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(3, registers.get_single(&SingleRegister::A));
+        assert_eq!(3, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn add_sets_z_flag_if_result_is_zero() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         assert_eq!(0b0000_0000, registers.get_flags());
 
-        registers.set_single(&SingleRegister::A, 0);
-        registers.set_single(&SingleRegister::B, 0);
+        registers.set_single(SingleRegister::A, 0);
+        registers.set_single(SingleRegister::B, 0);
 
         ALU8Bit::ADD(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(0b1000_0000, registers.get_flags());
@@ -455,13 +458,13 @@ mod tests {
 
     #[test]
     fn add_sets_h_flag_if_carry_from_bit_3() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0b0000_0111);
-        registers.set_single(&SingleRegister::B, 0b0000_1001);
+        registers.set_single(SingleRegister::A, 0b0000_0111);
+        registers.set_single(SingleRegister::B, 0b0000_1001);
 
         ALU8Bit::ADD(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(0b0010_0000, registers.get_flags());
@@ -469,13 +472,13 @@ mod tests {
 
     #[test]
     fn add_sets_c_flag_if_carry_from_bit_7() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0b1111_0000);
-        registers.set_single(&SingleRegister::B, 0b0001_0001);
+        registers.set_single(SingleRegister::A, 0b1111_0000);
+        registers.set_single(SingleRegister::B, 0b0001_0001);
 
         ALU8Bit::ADD(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(0b0001_0000, registers.get_flags());
@@ -483,24 +486,24 @@ mod tests {
 
     #[test]
     fn add_handles_overflow() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 252);
-        registers.set_single(&SingleRegister::B, 8);
+        registers.set_single(SingleRegister::A, 252);
+        registers.set_single(SingleRegister::B, 8);
 
         ALU8Bit::ADD(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(4, registers.get_single(&SingleRegister::A));
+        assert_eq!(4, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn add_does_not_support_the_f_register() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let result =
-            ALU8Bit::ADD(SingleRegister::F).execute(&mut registers, &mut memory, &mut cpu_flags);
+            ALU8Bit::ADD(SingleRegister::F).execute(&mut registers, &mut bus, &mut cpu_flags);
         let expected = Err(crate::errors::CpuError::UnsupportedSingleRegister(
             SingleRegister::F,
         ));
@@ -510,10 +513,10 @@ mod tests {
 
     #[test]
     fn addn_takes_2_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::ADD_N(0xAB)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value());
@@ -521,23 +524,23 @@ mod tests {
 
     #[test]
     fn addn_adds_operand_to_a() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 40);
+        registers.set_single(SingleRegister::A, 40);
 
         ALU8Bit::ADD_N(2)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(42, registers.get_single(&SingleRegister::A));
+        assert_eq!(42, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn addhl_takes_2_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::ADD_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value());
@@ -545,56 +548,58 @@ mod tests {
 
     #[test]
     fn addhl_adds_hl_to_a() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 40);
-        memory.set(registers.get_double(&DoubleRegister::HL), 2);
+        registers.set_single(SingleRegister::A, 40);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        bus.set(registers.get_double(DoubleRegister::HL), 2);
 
         ALU8Bit::ADD_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(42, registers.get_single(&SingleRegister::A));
+        assert_eq!(42, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn add_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0x3A);
-        registers.set_single(&SingleRegister::B, 0xC6);
+        registers.set_single(SingleRegister::A, 0x3A);
+        registers.set_single(SingleRegister::B, 0xC6);
+        registers.set_double(DoubleRegister::HL, 0x8000);
 
         ALU8Bit::ADD(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x00,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Wrong result"
         );
         assert_eq!(0b1011_0000, registers.get_flags(), "Incorrect flags");
 
-        registers.set_single(&SingleRegister::A, 0x3C);
+        registers.set_single(SingleRegister::A, 0x3C);
 
         ALU8Bit::ADD_N(0xFF)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x3B,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Wrong result"
         );
         assert_eq!(0b0011_0000, registers.get_flags(), "Incorrect flags");
 
-        registers.set_single(&SingleRegister::A, 0x3C);
-        memory.set(registers.get_double(&DoubleRegister::HL), 0x12);
+        registers.set_single(SingleRegister::A, 0x3C);
+        bus.set(registers.get_double(DoubleRegister::HL), 0x12);
 
         ALU8Bit::ADD_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x4E,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Wrong result"
         );
         assert_eq!(0b0000_0000, registers.get_flags(), "Incorrect flags");
@@ -602,10 +607,10 @@ mod tests {
 
     #[test]
     fn adc_takes_1_machine_cycle() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::ADC(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value());
@@ -613,34 +618,34 @@ mod tests {
 
     #[test]
     fn adc_adds_register_plus_carry_to_a() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 40);
-        registers.set_single(&SingleRegister::B, 2);
+        registers.set_single(SingleRegister::A, 40);
+        registers.set_single(SingleRegister::B, 2);
         registers.set_flags(MASK_FLAG_CARRY);
 
         ALU8Bit::ADC(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(43, registers.get_single(&SingleRegister::A));
+        assert_eq!(43, registers.get_single(SingleRegister::A));
 
-        registers.set_single(&SingleRegister::A, 40);
+        registers.set_single(SingleRegister::A, 40);
         registers.set_flags(0);
 
         ALU8Bit::ADC(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(42, registers.get_single(&SingleRegister::A));
+        assert_eq!(42, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn adcn_takes_2_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::ADC_N(0)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value());
@@ -648,33 +653,33 @@ mod tests {
 
     #[test]
     fn adcn_adds_register_plus_carry_to_a() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 40);
+        registers.set_single(SingleRegister::A, 40);
         registers.set_flags(MASK_FLAG_CARRY);
 
         ALU8Bit::ADC_N(2)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(43, registers.get_single(&SingleRegister::A));
+        assert_eq!(43, registers.get_single(SingleRegister::A));
 
-        registers.set_single(&SingleRegister::A, 40);
+        registers.set_single(SingleRegister::A, 40);
         registers.set_flags(0);
 
         ALU8Bit::ADC_N(2)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(42, registers.get_single(&SingleRegister::A));
+        assert_eq!(42, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn adchl_takes_2_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::ADC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value());
@@ -682,34 +687,35 @@ mod tests {
 
     #[test]
     fn adchl_adds_register_plus_carry_to_a() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 40);
-        memory.set(registers.get_double(&DoubleRegister::HL), 2);
+        registers.set_single(SingleRegister::A, 40);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        bus.set(registers.get_double(DoubleRegister::HL), 2);
         registers.set_flags(MASK_FLAG_CARRY);
 
         ALU8Bit::ADC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(43, registers.get_single(&SingleRegister::A));
+        assert_eq!(43, registers.get_single(SingleRegister::A));
 
-        registers.set_single(&SingleRegister::A, 40);
+        registers.set_single(SingleRegister::A, 40);
         registers.set_flags(0);
 
         ALU8Bit::ADC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(42, registers.get_single(&SingleRegister::A));
+        assert_eq!(42, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn sub_takes_1_machine_cycle() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::SUB(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value());
@@ -717,26 +723,26 @@ mod tests {
 
     #[test]
     fn sub_subtracts_register_from_a() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 45);
-        registers.set_single(&SingleRegister::B, 3);
+        registers.set_single(SingleRegister::A, 45);
+        registers.set_single(SingleRegister::B, 3);
 
         ALU8Bit::SUB(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(42, registers.get_single(&SingleRegister::A));
+        assert_eq!(42, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn sub_sets_the_negative_flag() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         assert!(!registers.is_negative());
 
         ALU8Bit::SUB(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert!(registers.is_negative());
@@ -744,12 +750,14 @@ mod tests {
 
     #[test]
     fn sub_sets_the_zero_flag_if_result_is_zero() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
+
+        registers.set_single(SingleRegister::A, 0);
 
         assert!(!registers.is_zero());
 
         ALU8Bit::SUB(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert!(registers.is_zero());
@@ -757,15 +765,15 @@ mod tests {
 
     #[test]
     fn sub_resets_the_zero_flag_if_result_is_non_zero() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 45);
-        registers.set_single(&SingleRegister::B, 3);
+        registers.set_single(SingleRegister::A, 45);
+        registers.set_single(SingleRegister::B, 3);
 
         assert!(!registers.is_zero());
 
         ALU8Bit::SUB(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert!(!registers.is_zero());
@@ -773,32 +781,33 @@ mod tests {
 
     #[test]
     fn sub_handles_overflow() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 10);
-        registers.set_single(&SingleRegister::B, 15);
+        registers.set_single(SingleRegister::A, 10);
+        registers.set_single(SingleRegister::B, 15);
 
         ALU8Bit::SUB(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
-        assert_eq!(251, registers.get_single(&SingleRegister::A));
+        assert_eq!(251, registers.get_single(SingleRegister::A));
     }
 
     #[test]
     fn sub_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::E, 0x3E);
-        memory.set(registers.get_double(&DoubleRegister::HL), 0x40);
-        registers.set_single(&SingleRegister::A, 0x3E);
+        registers.set_single(SingleRegister::E, 0x3E);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        bus.set(registers.get_double(DoubleRegister::HL), 0x40);
+        registers.set_single(SingleRegister::A, 0x3E);
 
         ALU8Bit::SUB(SingleRegister::E)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x00,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Sub has wrong result"
         );
         assert_eq!(
@@ -807,14 +816,14 @@ mod tests {
             "Sub sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x3E);
+        registers.set_single(SingleRegister::A, 0x3E);
 
         ALU8Bit::SUB_N(0x0F)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x2F,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "SubN has wrong result"
         );
         assert_eq!(
@@ -823,14 +832,14 @@ mod tests {
             "SubN sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x3E);
+        registers.set_single(SingleRegister::A, 0x3E);
 
         ALU8Bit::SUB_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0xFE,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "SubHL has wrong result"
         );
         assert_eq!(
@@ -842,22 +851,22 @@ mod tests {
 
     #[test]
     fn sbc_takes_the_correct_amount_of_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::SBC(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value(), "Incorrect machine cycle count for Sbc");
 
         let cycles = ALU8Bit::SBC_N(42)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for SbcN");
 
         let cycles = ALU8Bit::SBC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for SbcHL");
@@ -865,19 +874,20 @@ mod tests {
 
     #[test]
     fn sbc_computes_and_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::H, 0x2A);
-        memory.set(registers.get_double(&DoubleRegister::HL), 0x4F);
-        registers.set_single(&SingleRegister::A, 0x3B);
+        registers.set_single(SingleRegister::A, 0x3B);
+        registers.set_single(SingleRegister::B, 0x2A);
+        registers.set_double(DoubleRegister::HL, 0x8000);
         registers.set_flags(0b0001_0000);
+        bus.set(registers.get_double(DoubleRegister::HL), 0x4F);
 
-        ALU8Bit::SBC(SingleRegister::H)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+        ALU8Bit::SBC(SingleRegister::B)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x10,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Sbc has wrong result"
         );
         assert_eq!(
@@ -886,15 +896,15 @@ mod tests {
             "Sbc sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x3B);
+        registers.set_single(SingleRegister::A, 0x3B);
         registers.set_flags(0b0001_0000);
 
         ALU8Bit::SBC_N(0x3A)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x00,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "SbcN has wrong result"
         );
         assert_eq!(
@@ -903,16 +913,16 @@ mod tests {
             "SbcN sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x3B);
+        registers.set_single(SingleRegister::A, 0x3B);
 
         registers.set_flags(0b0001_0000);
 
         ALU8Bit::SBC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0xEB,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "SbcHL has wrong result"
         );
         assert_eq!(
@@ -925,22 +935,22 @@ mod tests {
 
     #[test]
     fn and_takes_the_correct_amount_of_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::AND(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value(), "Incorrect machine cycle count for And");
 
         let cycles = ALU8Bit::AND_N(42)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for AndN");
 
         let cycles = ALU8Bit::AND_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for AndHL");
@@ -948,10 +958,10 @@ mod tests {
 
     #[test]
     fn and_does_not_support_the_f_register() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let result =
-            ALU8Bit::AND(SingleRegister::F).execute(&mut registers, &mut memory, &mut cpu_flags);
+            ALU8Bit::AND(SingleRegister::F).execute(&mut registers, &mut bus, &mut cpu_flags);
         let expected = Err(crate::errors::CpuError::UnsupportedSingleRegister(
             SingleRegister::F,
         ));
@@ -961,17 +971,17 @@ mod tests {
 
     #[test]
     fn and_computes_and_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        registers.set_single(&SingleRegister::A, 0x5A);
-        registers.set_single(&SingleRegister::L, 0x3F);
+        registers.set_single(SingleRegister::A, 0x5A);
+        registers.set_single(SingleRegister::L, 0x3F);
 
         ALU8Bit::AND(SingleRegister::L)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x1A,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "And has wrong result"
         );
         assert_eq!(
@@ -980,14 +990,14 @@ mod tests {
             "And sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x5A);
+        registers.set_single(SingleRegister::A, 0x5A);
 
         ALU8Bit::AND_N(0x38)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x18,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "AndN has wrong result"
         );
         assert_eq!(
@@ -996,15 +1006,15 @@ mod tests {
             "AndN sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x5A);
-        registers.set_double(&DoubleRegister::HL, 0x00);
+        registers.set_single(SingleRegister::A, 0x5A);
+        registers.set_double(DoubleRegister::HL, 0x00);
 
         ALU8Bit::AND_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x00,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "AndHL has wrong result"
         );
         assert_eq!(
@@ -1016,22 +1026,22 @@ mod tests {
 
     #[test]
     fn or_takes_the_correct_amount_of_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::OR(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value(), "Incorrect machine cycle count for Or");
 
         let cycles = ALU8Bit::OR_N(42)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for OrN");
 
         let cycles = ALU8Bit::OR_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for OrHL");
@@ -1039,10 +1049,10 @@ mod tests {
 
     #[test]
     fn or_does_not_support_the_f_register() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let result =
-            ALU8Bit::OR(SingleRegister::F).execute(&mut registers, &mut memory, &mut cpu_flags);
+            ALU8Bit::OR(SingleRegister::F).execute(&mut registers, &mut bus, &mut cpu_flags);
         let expected = Err(crate::errors::CpuError::UnsupportedSingleRegister(
             SingleRegister::F,
         ));
@@ -1052,17 +1062,18 @@ mod tests {
 
     #[test]
     fn or_computes_and_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        memory.set(registers.get_double(&DoubleRegister::HL), 0x0F);
-        registers.set_single(&SingleRegister::A, 0x5A);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        registers.set_single(SingleRegister::A, 0x5A);
+        bus.set(registers.get_double(DoubleRegister::HL), 0x0F);
 
         ALU8Bit::OR(SingleRegister::A)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x5A,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Or has wrong result"
         );
         assert_eq!(
@@ -1071,14 +1082,14 @@ mod tests {
             "Or sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x5A);
+        registers.set_single(SingleRegister::A, 0x5A);
 
         ALU8Bit::OR_N(0x03)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x5B,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "OrN has wrong result"
         );
         assert_eq!(
@@ -1087,14 +1098,14 @@ mod tests {
             "OrN sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x5A);
+        registers.set_single(SingleRegister::A, 0x5A);
 
         ALU8Bit::OR_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x5F,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "OrHL has wrong result"
         );
         assert_eq!(
@@ -1106,22 +1117,22 @@ mod tests {
 
     #[test]
     fn xor_takes_the_correct_amount_of_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::XOR(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value(), "Incorrect machine cycle count for Xor");
 
         let cycles = ALU8Bit::XOR_N(42)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for XorN");
 
         let cycles = ALU8Bit::XOR_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for XorHL");
@@ -1129,10 +1140,10 @@ mod tests {
 
     #[test]
     fn xor_does_not_support_the_f_register() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let result =
-            ALU8Bit::XOR(SingleRegister::F).execute(&mut registers, &mut memory, &mut cpu_flags);
+            ALU8Bit::XOR(SingleRegister::F).execute(&mut registers, &mut bus, &mut cpu_flags);
         let expected = Err(crate::errors::CpuError::UnsupportedSingleRegister(
             SingleRegister::F,
         ));
@@ -1142,17 +1153,18 @@ mod tests {
 
     #[test]
     fn xor_computes_and_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        memory.set(registers.get_double(&DoubleRegister::HL), 0x8A);
-        registers.set_single(&SingleRegister::A, 0xFF);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        bus.set(registers.get_double(DoubleRegister::HL), 0x8A);
+        registers.set_single(SingleRegister::A, 0xFF);
 
         ALU8Bit::XOR(SingleRegister::A)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x00,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Xor has wrong result"
         );
         assert_eq!(
@@ -1161,14 +1173,14 @@ mod tests {
             "Xor sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0xFF);
+        registers.set_single(SingleRegister::A, 0xFF);
 
         ALU8Bit::XOR_N(0x0F)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0xF0,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "XorN has wrong result"
         );
         assert_eq!(
@@ -1177,14 +1189,14 @@ mod tests {
             "XorN sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0xFF);
+        registers.set_single(SingleRegister::A, 0xFF);
 
         ALU8Bit::XOR_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x75,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "XorHL has wrong result"
         );
         assert_eq!(
@@ -1196,22 +1208,22 @@ mod tests {
 
     #[test]
     fn cp_takes_the_correct_amount_of_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::CP(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value(), "Incorrect machine cycle count for Cp");
 
         let cycles = ALU8Bit::CP_N(42)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for CpN");
 
         let cycles = ALU8Bit::CP_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(2, cycles.value(), "Incorrect machine cycle count for CpHL");
@@ -1219,10 +1231,10 @@ mod tests {
 
     #[test]
     fn cp_does_not_support_the_f_register() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let result =
-            ALU8Bit::CP(SingleRegister::F).execute(&mut registers, &mut memory, &mut cpu_flags);
+            ALU8Bit::CP(SingleRegister::F).execute(&mut registers, &mut bus, &mut cpu_flags);
         let expected = Err(crate::errors::CpuError::UnsupportedSingleRegister(
             SingleRegister::F,
         ));
@@ -1232,14 +1244,15 @@ mod tests {
 
     #[test]
     fn cp_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        memory.set(registers.get_double(&DoubleRegister::HL), 0x40);
-        registers.set_single(&SingleRegister::B, 0x2F);
-        registers.set_single(&SingleRegister::A, 0x3C);
+        registers.set_single(SingleRegister::B, 0x2F);
+        registers.set_single(SingleRegister::A, 0x3C);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        bus.set(registers.get_double(DoubleRegister::HL), 0x40);
 
         ALU8Bit::CP(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0b0110_0000,
@@ -1248,7 +1261,7 @@ mod tests {
         );
 
         ALU8Bit::CP_N(0x3C)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0b1100_0000,
@@ -1256,10 +1269,10 @@ mod tests {
             "CpN sets incorrect flags"
         );
 
-        registers.set_single(&SingleRegister::A, 0x3C);
+        registers.set_single(SingleRegister::A, 0x3C);
 
         ALU8Bit::CP_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0b0101_0000,
@@ -1270,16 +1283,16 @@ mod tests {
 
     #[test]
     fn inc_takes_the_correct_amount_of_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::INC(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value(), "Incorrect machine cycle count for Inc");
 
         let cycles = ALU8Bit::INC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(3, cycles.value(), "Incorrect machine cycle count for IncHL");
@@ -1287,10 +1300,10 @@ mod tests {
 
     #[test]
     fn inc_does_not_support_the_f_register() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let result =
-            ALU8Bit::INC(SingleRegister::F).execute(&mut registers, &mut memory, &mut cpu_flags);
+            ALU8Bit::INC(SingleRegister::F).execute(&mut registers, &mut bus, &mut cpu_flags);
         let expected = Err(crate::errors::CpuError::UnsupportedSingleRegister(
             SingleRegister::F,
         ));
@@ -1300,17 +1313,18 @@ mod tests {
 
     #[test]
     fn inc_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        memory.set(registers.get_double(&DoubleRegister::HL), 0x50);
-        registers.set_single(&SingleRegister::A, 0xFF);
+        registers.set_single(SingleRegister::A, 0xFF);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        bus.set(registers.get_double(DoubleRegister::HL), 0x50);
 
         ALU8Bit::INC(SingleRegister::A)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Inc sets wrong result"
         );
         assert_eq!(
@@ -1320,11 +1334,11 @@ mod tests {
         );
 
         ALU8Bit::INC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0x51,
-            memory.get(registers.get_double(&DoubleRegister::HL)),
+            bus.get(registers.get_double(DoubleRegister::HL)),
             "IncHL sets wrong result"
         );
         assert_eq!(
@@ -1335,7 +1349,7 @@ mod tests {
 
         registers.set_flags(MASK_FLAG_CARRY);
         ALU8Bit::INC(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0b0001_0000,
@@ -1345,7 +1359,7 @@ mod tests {
 
         registers.set_flags(MASK_FLAG_CARRY);
         ALU8Bit::INC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0b0001_0000,
@@ -1356,16 +1370,16 @@ mod tests {
 
     #[test]
     fn dec_takes_the_correct_amount_of_machine_cycles() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let cycles = ALU8Bit::DEC(SingleRegister::B)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(1, cycles.value(), "Incorrect machine cycle count for Dec");
 
         let cycles = ALU8Bit::DEC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
 
         assert_eq!(3, cycles.value(), "Incorrect machine cycle count for DecHL");
@@ -1373,10 +1387,10 @@ mod tests {
 
     #[test]
     fn dec_does_not_support_the_f_register() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
         let result =
-            ALU8Bit::DEC(SingleRegister::F).execute(&mut registers, &mut memory, &mut cpu_flags);
+            ALU8Bit::DEC(SingleRegister::F).execute(&mut registers, &mut bus, &mut cpu_flags);
         let expected = Err(crate::errors::CpuError::UnsupportedSingleRegister(
             SingleRegister::F,
         ));
@@ -1386,18 +1400,19 @@ mod tests {
 
     #[test]
     fn dec_handles_flags_correctly() {
-        let (mut registers, mut memory, mut cpu_flags) = setup();
+        let (mut registers, mut bus, mut cpu_flags) = setup();
 
-        memory.set(registers.get_double(&DoubleRegister::HL), 0x00);
-        registers.set_single(&SingleRegister::A, 0x01);
-        registers.set_single(&SingleRegister::C, 0x02);
+        registers.set_single(SingleRegister::A, 0x01);
+        registers.set_single(SingleRegister::C, 0x02);
+        registers.set_double(DoubleRegister::HL, 0x8000);
+        bus.set(registers.get_double(DoubleRegister::HL), 0x00);
 
         ALU8Bit::DEC(SingleRegister::A)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0,
-            registers.get_single(&SingleRegister::A),
+            registers.get_single(SingleRegister::A),
             "Dec sets wrong result"
         );
         assert_eq!(
@@ -1407,11 +1422,11 @@ mod tests {
         );
 
         ALU8Bit::DEC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0xFF,
-            memory.get(registers.get_double(&DoubleRegister::HL)),
+            bus.get(registers.get_double(DoubleRegister::HL)),
             "DecHL sets wrong result"
         );
         assert_eq!(
@@ -1422,7 +1437,7 @@ mod tests {
 
         registers.set_flags(MASK_FLAG_CARRY);
         ALU8Bit::DEC(SingleRegister::C)
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0b0101_0000,
@@ -1432,7 +1447,7 @@ mod tests {
 
         registers.set_flags(MASK_FLAG_CARRY);
         ALU8Bit::DEC_HL()
-            .execute(&mut registers, &mut memory, &mut cpu_flags)
+            .execute(&mut registers, &mut bus, &mut cpu_flags)
             .unwrap();
         assert_eq!(
             0b0101_0000,

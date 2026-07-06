@@ -59,27 +59,27 @@ mod tests {
     #[test]
     fn next_pending_interrupt_works() {
         let pending = 0;
-        let bus = Bus::new().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
         assert_eq!(None, next_pending_interrupt(&bus));
 
         let pending = 0b1110_0000;
-        let bus = Bus::new().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
         assert_eq!(None, next_pending_interrupt(&bus));
 
         let pending = I::VBlank.mask() | I::Timer.mask() | I::Joypad.mask();
-        let bus = Bus::new().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
         assert_eq!(Some(I::VBlank), next_pending_interrupt(&bus));
 
         let pending = I::Timer.mask() | I::Joypad.mask();
-        let bus = Bus::new().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
         assert_eq!(Some(I::Timer), next_pending_interrupt(&bus));
 
         let pending = I::Serial.mask() | I::Joypad.mask();
-        let bus = Bus::new().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
         assert_eq!(Some(I::Serial), next_pending_interrupt(&bus));
 
         let pending = I::Joypad.mask();
-        let bus = Bus::new().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
+        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IF, pending), (ADDR_IE, pending)]);
         assert_eq!(Some(I::Joypad), next_pending_interrupt(&bus));
     }
 }

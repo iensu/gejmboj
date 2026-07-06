@@ -2,6 +2,7 @@ use std::{env, fmt::Write, fs};
 
 use cpu::{
     bus::Bus,
+    cartridge::Cartridge,
     cpu::CPU,
     instructions::{self, Instruction, control_flow::ControlFlow},
     registers::Registers,
@@ -20,7 +21,7 @@ fn main() {
     let rom_bytes = fs::read(&file_path).unwrap();
 
     let mut registers = Registers::new();
-    let mut bus = Bus::new();
+    let mut bus = Bus::new(Cartridge::NoMBC { bytes: rom_bytes });
 
     let mut cpu = match std::env::var("GAMEBOY_DOCTOR").ok() {
         Some(val) if val == "1" => {
@@ -32,7 +33,6 @@ fn main() {
 
     registers.reset();
     bus.reset();
-    bus.load(&rom_bytes).unwrap();
     bus.set(0xFF44, 0x90); // Initialize for blargg test
 
     let mut instruction_count = 0;
@@ -116,8 +116,9 @@ fn bytes_to_instructions(bytes: &[u8]) -> Vec<Instruction> {
 
     let mut result: Vec<Instruction> = Vec::new();
 
-    let mut bus = Bus::new();
-    bus.load(bytes).unwrap();
+    let bus = Bus::new(Cartridge::NoMBC {
+        bytes: bytes.to_vec(),
+    });
 
     while let Some(opcode) = bytes.get(pc as usize) {
         let instruction = instructions::decode(*opcode, pc, &bus).unwrap();

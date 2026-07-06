@@ -2,6 +2,7 @@ use std::env;
 use std::fs;
 
 use cpu::bus::Bus;
+use cpu::cartridge::Cartridge;
 use cpu::cpu::CPU;
 use cpu::registers::Registers;
 use error::AppResult;
@@ -20,12 +21,11 @@ fn main() -> AppResult<()> {
     debug!("Read {} bytes from {file_path}", rom_bytes.len());
 
     let mut registers = Registers::new();
-    let mut bus = Bus::new();
+    let mut bus = Bus::new(Cartridge::NoMBC { bytes: rom_bytes });
     let mut cpu = CPU::new();
 
     registers.reset();
     bus.reset();
-    bus.load(&rom_bytes)?;
 
     let mut instruction_count = 0;
 
