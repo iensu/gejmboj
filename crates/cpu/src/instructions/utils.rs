@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn get_register_value_gets_the_correct_registers() {
         let registers = Registers::new();
-        let bus = Bus::new_no_mbc();
+        let bus = Bus::new_test();
 
         for (operand, expected_register) in [
             (0b000, Some(SingleRegister::B)),
@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn get_register_value_gets_the_correct_single_register_values() {
         let mut registers = Registers::new();
-        let bus = Bus::new_no_mbc();
+        let bus = Bus::new_test();
 
         for (operand, register, value) in [
             (0b000, SingleRegister::B, 1),
@@ -101,7 +101,7 @@ mod tests {
     #[test]
     fn get_register_value_gets_the_correct_value_for_hl() {
         let mut registers = Registers::new();
-        let mut bus = Bus::new_no_mbc();
+        let mut bus = Bus::new_test();
 
         registers.set_double(DoubleRegister::HL, 0x8000);
         bus.set(0x8000, 0xCD);

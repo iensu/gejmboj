@@ -299,7 +299,7 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines)]
     fn decode_works() {
-        let bus = Bus::new_no_mbc();
+        let bus = Bus::new_test();
         let pc = 0;
 
         for (code, instruction) in vec![

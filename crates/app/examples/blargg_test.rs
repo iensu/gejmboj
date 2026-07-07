@@ -21,7 +21,8 @@ fn main() {
     let rom_bytes = fs::read(&file_path).unwrap();
 
     let mut registers = Registers::new();
-    let mut bus = Bus::new(Cartridge::NoMBC { bytes: rom_bytes });
+    let cart = Cartridge::new(rom_bytes).unwrap();
+    let mut bus = Bus::new(cart);
 
     let mut cpu = match std::env::var("GAMEBOY_DOCTOR").ok() {
         Some(val) if val == "1" => {
@@ -115,10 +116,9 @@ fn bytes_to_instructions(bytes: &[u8]) -> Vec<Instruction> {
     let mut pc: u16 = 0;
 
     let mut result: Vec<Instruction> = Vec::new();
+    let cart = Cartridge::new(bytes.to_vec()).unwrap();
 
-    let bus = Bus::new(Cartridge::NoMBC {
-        bytes: bytes.to_vec(),
-    });
+    let bus = Bus::new(cart);
 
     while let Some(opcode) = bytes.get(pc as usize) {
         let instruction = instructions::decode(*opcode, pc, &bus).unwrap();

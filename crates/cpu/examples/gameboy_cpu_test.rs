@@ -2,7 +2,7 @@ use std::{fs, path::PathBuf, str::FromStr};
 
 use gejmboj_cpu::{
     bus::Bus,
-    cartridge::Cartridge,
+    cartridge::{Cartridge, Header},
     cpu::CPU,
     registers::{Registers, SingleRegister},
 };
@@ -71,7 +71,10 @@ fn run_cpu_test(t: &CpuTest) -> Result<(), &'static str> {
         bytes[*addr as usize] = *value;
     }
 
-    let mut bus = Bus::new(Cartridge::NoMBC { bytes });
+    let mut bus = Bus::new(Cartridge::Test {
+        header: Header::new_test(),
+        bytes,
+    });
     let mut registers = Registers::new();
     let mut cpu = CPU::new();
 

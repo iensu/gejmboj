@@ -21,7 +21,8 @@ fn main() -> AppResult<()> {
     debug!("Read {} bytes from {file_path}", rom_bytes.len());
 
     let mut registers = Registers::new();
-    let mut bus = Bus::new(Cartridge::NoMBC { bytes: rom_bytes });
+    let cart = Cartridge::new(rom_bytes).expect("Failed to read ROM data");
+    let mut bus = Bus::new(cart);
     let mut cpu = CPU::new();
 
     registers.reset();

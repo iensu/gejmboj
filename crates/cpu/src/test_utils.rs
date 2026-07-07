@@ -7,7 +7,7 @@ use crate::registers::Registers;
 /// Returns a fresh set of registers, memory, and CPU flags for use in tests.
 pub fn setup() -> (Registers, Bus, CpuFlags) {
     let mut r = Registers::new();
-    let mut b = Bus::new_no_mbc();
+    let mut b = Bus::new_test();
     let c = CpuFlags::new();
 
     r.reset();

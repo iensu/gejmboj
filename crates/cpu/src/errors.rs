@@ -2,7 +2,7 @@
 
 use std::{error::Error, fmt::Display};
 
-use crate::registers::SingleRegister;
+use crate::{cartridge::CartridgeError, registers::SingleRegister};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum CpuError {
@@ -11,6 +11,7 @@ pub enum CpuError {
     UnknownInstruction(u8),
     SingleRegisterParseError(u8),
     MemoryExceeded { size: usize, max: usize },
+    Cartridge(CartridgeError),
 }
 
 impl Display for CpuError {
@@ -30,8 +31,15 @@ impl Display for CpuError {
                     "Memory exceeded, actual size: {size:04X}, max: {max:04X}"
                 )
             }
+            Self::Cartridge(cartridge_error) => write!(f, "Cartridge error: {cartridge_error}"),
         }
     }
 }
 
 impl Error for CpuError {}
+
+impl From<CartridgeError> for CpuError {
+    fn from(value: CartridgeError) -> Self {
+        Self::Cartridge(value)
+    }
+}

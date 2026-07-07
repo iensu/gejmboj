@@ -484,7 +484,7 @@ mod test {
     fn instruction_priority_works() {
         let pending_interrupts = Interrupt::VBlank.mask() | Interrupt::Timer.mask();
         let mut registers = Registers::new();
-        let mut bus = Bus::new_no_mbc()
+        let mut bus = Bus::new_test()
             .with_memory(&[(ADDR_IE, pending_interrupts), (ADDR_IF, pending_interrupts)]);
         let mut cpu = CPU::new();
         cpu.flags.IME = true;

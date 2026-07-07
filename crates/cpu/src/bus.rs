@@ -311,12 +311,10 @@ impl Display for Bus {
 #[cfg(test)]
 impl Bus {
     #[must_use]
-    pub fn new_no_mbc() -> Self {
+    pub fn new_test() -> Self {
         use crate::cartridge::Cartridge;
 
-        Self::new(Cartridge::NoMBC {
-            bytes: vec![0; 0x8000],
-        })
+        Self::new(Cartridge::new_test())
     }
 
     #[must_use]
@@ -337,7 +335,7 @@ impl Bus {
 #[cfg(test)]
 impl Default for Bus {
     fn default() -> Self {
-        Self::new_no_mbc()
+        Self::new_test()
     }
 }
 
@@ -383,7 +381,7 @@ mod tests {
 
     #[test]
     fn addr_IF_bits_5_to_7_always_return_1() {
-        let mut b = Bus::new_no_mbc();
+        let mut b = Bus::new_test();
         b.set(ADDR_IF, 0b0001_1111);
         let value = b.get(ADDR_IF);
 
@@ -407,7 +405,7 @@ mod tests {
     #[test]
     fn writes_to_addr_DIV_resets_the_16bit_counter() {
         let div = ADDR_DIV;
-        let mut b = Bus::new_no_mbc().with_counter(0xABCD);
+        let mut b = Bus::new_test().with_counter(0xABCD);
 
         assert_eq!(0xAB, b.get(div));
         assert_eq!(0xABCD, b.counter);
@@ -416,13 +414,13 @@ mod tests {
         assert_eq!(0, b.get(div));
         assert_eq!(0, b.counter);
 
-        let mut b = Bus::new_no_mbc().with_counter(0xABCD);
+        let mut b = Bus::new_test().with_counter(0xABCD);
 
         b.set_u16(div - 1, 0xFFFF);
         assert_eq!(0x00FF, b.get_u16(div - 1));
         assert_eq!(0, b.counter);
 
-        let mut b = Bus::new_no_mbc().with_counter(0xABCD);
+        let mut b = Bus::new_test().with_counter(0xABCD);
 
         b.set_u16(div, 0xFFFF);
         assert_eq!(0xFF00, b.get_u16(div));
@@ -431,7 +429,7 @@ mod tests {
 
     #[test]
     fn tick_advances_the_counter() {
-        let mut b = Bus::new_no_mbc();
+        let mut b = Bus::new_test();
         assert_eq!(0, b.counter);
 
         let previous = b.counter;
@@ -442,7 +440,7 @@ mod tests {
 
     #[test]
     fn tick_advances_the_counter_in_t_cycles() {
-        let mut b = Bus::new_no_mbc();
+        let mut b = Bus::new_test();
         assert_eq!(0, b.counter);
 
         b.tick(MachineCycles::new(3));
@@ -452,7 +450,7 @@ mod tests {
 
     #[test]
     fn div_is_updated_every_64_machine_cycles() {
-        let mut b = Bus::new_no_mbc();
+        let mut b = Bus::new_test();
         assert_eq!(0, b.counter);
         assert_eq!(0, b.get(ADDR_DIV));
 
@@ -471,7 +469,7 @@ mod tests {
 
     #[test]
     fn timer_test_t16_cadence() {
-        let mut bus = Bus::new_no_mbc();
+        let mut bus = Bus::new_test();
         bus.set(ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T16));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -487,7 +485,7 @@ mod tests {
 
     #[test]
     fn timer_test_t64_cadence() {
-        let mut bus = Bus::new_no_mbc();
+        let mut bus = Bus::new_test();
         bus.set(ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T64));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -503,7 +501,7 @@ mod tests {
 
     #[test]
     fn timer_test_t256_cadence() {
-        let mut bus = Bus::new_no_mbc();
+        let mut bus = Bus::new_test();
         bus.set(ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T256));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -519,7 +517,7 @@ mod tests {
 
     #[test]
     fn timer_test_t1024_cadence() {
-        let mut bus = Bus::new_no_mbc();
+        let mut bus = Bus::new_test();
         bus.set(ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T1024));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -535,7 +533,7 @@ mod tests {
 
     #[test]
     fn timer_test_disabled_timer_works() {
-        let mut bus = Bus::new_no_mbc();
+        let mut bus = Bus::new_test();
         bus.set(ADDR_TAC, u8::from(Clock::T16));
 
         assert_eq!(0, bus.get(ADDR_TIMA));
@@ -559,7 +557,7 @@ mod tests {
 
     #[test]
     fn timer_overflow_reloads_the_timer_after_1_m_cycle() {
-        let mut bus = Bus::new_no_mbc().with_memory(&[
+        let mut bus = Bus::new_test().with_memory(&[
             (ADDR_TIMA, 0xFF),
             (ADDR_TMA, 0xAB),
             (ADDR_TAC, MASK_TIMER_ENABLED | u8::from(Clock::T16)),
@@ -584,30 +582,30 @@ mod tests {
 
     #[test]
     fn has_pending_interrupt_works() {
-        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0), (ADDR_IF, 0)]);
+        let bus = Bus::new_test().with_memory(&[(ADDR_IE, 0), (ADDR_IF, 0)]);
 
         assert!(!bus.has_pending_interrupt(), "correctly handles 0 bytes");
 
-        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0b0000_0100), (ADDR_IF, 0b0000_0010)]);
+        let bus = Bus::new_test().with_memory(&[(ADDR_IE, 0b0000_0100), (ADDR_IF, 0b0000_0010)]);
 
         assert!(!bus.has_pending_interrupt(), "bits must match");
 
-        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0b0000_0100), (ADDR_IF, 0b0000_0100)]);
+        let bus = Bus::new_test().with_memory(&[(ADDR_IE, 0b0000_0100), (ADDR_IF, 0b0000_0100)]);
 
         assert!(bus.has_pending_interrupt(), "identifies pending interrupt");
 
-        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0b0001_0000), (ADDR_IF, 0b0001_0100)]);
+        let bus = Bus::new_test().with_memory(&[(ADDR_IE, 0b0001_0000), (ADDR_IF, 0b0001_0100)]);
 
         assert!(bus.has_pending_interrupt(), "bit 4 works");
 
-        let bus = Bus::new_no_mbc().with_memory(&[(ADDR_IE, 0b1110_0000), (ADDR_IF, 0b1110_0000)]);
+        let bus = Bus::new_test().with_memory(&[(ADDR_IE, 0b1110_0000), (ADDR_IF, 0b1110_0000)]);
 
         assert!(!bus.has_pending_interrupt(), "bits 5-7 are ignored");
     }
 
     #[test]
     fn no_ram_cart_set_is_noop() {
-        let mut bus = Bus::new_no_mbc();
+        let mut bus = Bus::new_test();
 
         bus.set(CART_ADDR_RAM_START, 0x42);
 
@@ -616,7 +614,7 @@ mod tests {
 
     #[test]
     fn no_ram_cart_get_returns_ff() {
-        let bus = Bus::new_no_mbc();
+        let bus = Bus::new_test();
 
         assert_eq!(0xFF, bus.get(CART_ADDR_RAM_START));
     }
