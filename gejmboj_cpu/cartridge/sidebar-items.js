@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["CART_ADDR_HEADER_END","CART_ADDR_HEADER_START","CART_ADDR_RAM_END","CART_ADDR_RAM_START","CART_ADDR_ROM_END","CART_ADDR_ROM_START"],"enum":["CartType","Cartridge","CartridgeError"],"struct":["Header","RamSize","RomSize"]};

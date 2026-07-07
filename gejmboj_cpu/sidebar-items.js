@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"macro":["instruction_group"],"mod":["bus","cpu","cycles","errors","instructions","interrupts","macros","registers"]};
+window.SIDEBAR_ITEMS = {"macro":["instruction_group"],"mod":["bus","cartridge","cpu","cycles","errors","instructions","interrupts","macros","registers"]};

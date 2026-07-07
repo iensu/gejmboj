@@ -115,7 +115,7 @@
 <a href=#115 id=115 data-nosnippet>115</a>        /// and subtraction, especially when no micro-processor is involved since the necessary circuit becomes a lot simpler. A
 <a href=#116 id=116 data-nosnippet>116</a>        /// common use-case is Seven Segment Displays where each display represents a digit.
 <a href=#117 id=117 data-nosnippet>117</a>        </span>DAA() [<span class="number">1</span>] =&gt; {
-<a href=#118 id=118 data-nosnippet>118</a>            <span class="kw">let </span><span class="kw-2">mut </span>a = registers.get_single(<span class="kw-2">&amp;</span>SingleRegister::A);
+<a href=#118 id=118 data-nosnippet>118</a>            <span class="kw">let </span><span class="kw-2">mut </span>a = registers.get_single(SingleRegister::A);
 <a href=#119 id=119 data-nosnippet>119</a>            <span class="kw">let </span><span class="kw-2">mut </span>adjustment = <span class="number">0</span>;
 <a href=#120 id=120 data-nosnippet>120</a>            <span class="kw">let </span><span class="kw-2">mut </span>flags = <span class="number">0</span>;
 <a href=#121 id=121 data-nosnippet>121</a>
@@ -150,7 +150,7 @@
 <a href=#150 id=150 data-nosnippet>150</a>                flags |= MASK_FLAG_ZERO;
 <a href=#151 id=151 data-nosnippet>151</a>            }
 <a href=#152 id=152 data-nosnippet>152</a>
-<a href=#153 id=153 data-nosnippet>153</a>            registers.set_single(<span class="kw-2">&amp;</span>SingleRegister::A,a);
+<a href=#153 id=153 data-nosnippet>153</a>            registers.set_single(SingleRegister::A,a);
 <a href=#154 id=154 data-nosnippet>154</a>            registers.set_flags(flags);
 <a href=#155 id=155 data-nosnippet>155</a>            <span class="prelude-val">Ok</span>(MachineCycles::new(<span class="number">1</span>))
 <a href=#156 id=156 data-nosnippet>156</a>        }
@@ -160,11 +160,11 @@
 <a href=#160 id=160 data-nosnippet>160</a>            <span class="kw">let </span>flags = registers.get_flags();
 <a href=#161 id=161 data-nosnippet>161</a>            <span class="kw">let </span>flags = flags | <span class="number">0b0110_0000</span>; <span class="comment">// Set N and H
 <a href=#162 id=162 data-nosnippet>162</a>
-<a href=#163 id=163 data-nosnippet>163</a>            </span><span class="kw">let </span>value = registers.get_single(<span class="kw-2">&amp;</span>SingleRegister::A);
+<a href=#163 id=163 data-nosnippet>163</a>            </span><span class="kw">let </span>value = registers.get_single(SingleRegister::A);
 <a href=#164 id=164 data-nosnippet>164</a>            <span class="kw">let </span>value = value ^ <span class="number">0b1111_1111</span>; <span class="comment">// Flip all bits
 <a href=#165 id=165 data-nosnippet>165</a>
 <a href=#166 id=166 data-nosnippet>166</a>            </span>registers.set_flags(flags);
-<a href=#167 id=167 data-nosnippet>167</a>            registers.set_single(<span class="kw-2">&amp;</span>SingleRegister::A, value);
+<a href=#167 id=167 data-nosnippet>167</a>            registers.set_single(SingleRegister::A, value);
 <a href=#168 id=168 data-nosnippet>168</a>            <span class="prelude-val">Ok</span>(MachineCycles::new(<span class="number">1</span>))
 <a href=#169 id=169 data-nosnippet>169</a>        }
 <a href=#170 id=170 data-nosnippet>170</a>    }
@@ -332,7 +332,7 @@
 <a href=#332 id=332 data-nosnippet>332</a>    </span><span class="kw">fn </span>daa_flips_sets_the_zero_flag() {
 <a href=#333 id=333 data-nosnippet>333</a>        <span class="kw">let </span>(<span class="kw-2">mut </span>registers, <span class="kw-2">mut </span>bus, <span class="kw-2">mut </span>cpu_flags) = setup();
 <a href=#334 id=334 data-nosnippet>334</a>
-<a href=#335 id=335 data-nosnippet>335</a>        registers.set_single(<span class="kw-2">&amp;</span>SingleRegister::A, <span class="number">0</span>);
+<a href=#335 id=335 data-nosnippet>335</a>        registers.set_single(SingleRegister::A, <span class="number">0</span>);
 <a href=#336 id=336 data-nosnippet>336</a>
 <a href=#337 id=337 data-nosnippet>337</a>        Misc::DAA()
 <a href=#338 id=338 data-nosnippet>338</a>            .execute(<span class="kw-2">&amp;mut </span>registers, <span class="kw-2">&amp;mut </span>bus, <span class="kw-2">&amp;mut </span>cpu_flags)
@@ -340,7 +340,7 @@
 <a href=#340 id=340 data-nosnippet>340</a>
 <a href=#341 id=341 data-nosnippet>341</a>        <span class="macro">assert!</span>(registers.is_zero());
 <a href=#342 id=342 data-nosnippet>342</a>
-<a href=#343 id=343 data-nosnippet>343</a>        registers.set_single(<span class="kw-2">&amp;</span>SingleRegister::A, <span class="number">6</span>);
+<a href=#343 id=343 data-nosnippet>343</a>        registers.set_single(SingleRegister::A, <span class="number">6</span>);
 <a href=#344 id=344 data-nosnippet>344</a>
 <a href=#345 id=345 data-nosnippet>345</a>        Misc::DAA()
 <a href=#346 id=346 data-nosnippet>346</a>            .execute(<span class="kw-2">&amp;mut </span>registers, <span class="kw-2">&amp;mut </span>bus, <span class="kw-2">&amp;mut </span>cpu_flags)
@@ -355,25 +355,25 @@
 <a href=#355 id=355 data-nosnippet>355</a>
 <a href=#356 id=356 data-nosnippet>356</a>        <span class="kw">let </span>(<span class="kw-2">mut </span>registers, <span class="kw-2">mut </span>bus, <span class="kw-2">mut </span>cpu_flags) = setup();
 <a href=#357 id=357 data-nosnippet>357</a>
-<a href=#358 id=358 data-nosnippet>358</a>        registers.set_single(<span class="kw-2">&amp;</span>SingleRegister::A, <span class="number">0x45</span>);
-<a href=#359 id=359 data-nosnippet>359</a>        registers.set_single(<span class="kw-2">&amp;</span>SingleRegister::B, <span class="number">0x38</span>);
+<a href=#358 id=358 data-nosnippet>358</a>        registers.set_single(SingleRegister::A, <span class="number">0x45</span>);
+<a href=#359 id=359 data-nosnippet>359</a>        registers.set_single(SingleRegister::B, <span class="number">0x38</span>);
 <a href=#360 id=360 data-nosnippet>360</a>
 <a href=#361 id=361 data-nosnippet>361</a>        ALU8Bit::ADD(SingleRegister::B)
 <a href=#362 id=362 data-nosnippet>362</a>            .execute(<span class="kw-2">&amp;mut </span>registers, <span class="kw-2">&amp;mut </span>bus, <span class="kw-2">&amp;mut </span>cpu_flags)
 <a href=#363 id=363 data-nosnippet>363</a>            .unwrap();
-<a href=#364 id=364 data-nosnippet>364</a>        <span class="macro">assert_eq!</span>(<span class="number">0x7D</span>, registers.get_single(<span class="kw-2">&amp;</span>SingleRegister::A));
+<a href=#364 id=364 data-nosnippet>364</a>        <span class="macro">assert_eq!</span>(<span class="number">0x7D</span>, registers.get_single(SingleRegister::A));
 <a href=#365 id=365 data-nosnippet>365</a>        <span class="macro">assert!</span>(!registers.is_negative());
 <a href=#366 id=366 data-nosnippet>366</a>
 <a href=#367 id=367 data-nosnippet>367</a>        Misc::DAA()
 <a href=#368 id=368 data-nosnippet>368</a>            .execute(<span class="kw-2">&amp;mut </span>registers, <span class="kw-2">&amp;mut </span>bus, <span class="kw-2">&amp;mut </span>cpu_flags)
 <a href=#369 id=369 data-nosnippet>369</a>            .unwrap();
-<a href=#370 id=370 data-nosnippet>370</a>        <span class="macro">assert_eq!</span>(<span class="number">0x7D </span>+ <span class="number">0x06</span>, registers.get_single(<span class="kw-2">&amp;</span>SingleRegister::A));
+<a href=#370 id=370 data-nosnippet>370</a>        <span class="macro">assert_eq!</span>(<span class="number">0x7D </span>+ <span class="number">0x06</span>, registers.get_single(SingleRegister::A));
 <a href=#371 id=371 data-nosnippet>371</a>        <span class="macro">assert!</span>(!registers.is_carry());
 <a href=#372 id=372 data-nosnippet>372</a>
 <a href=#373 id=373 data-nosnippet>373</a>        ALU8Bit::SUB(SingleRegister::B)
 <a href=#374 id=374 data-nosnippet>374</a>            .execute(<span class="kw-2">&amp;mut </span>registers, <span class="kw-2">&amp;mut </span>bus, <span class="kw-2">&amp;mut </span>cpu_flags)
 <a href=#375 id=375 data-nosnippet>375</a>            .unwrap();
-<a href=#376 id=376 data-nosnippet>376</a>        <span class="macro">assert_eq!</span>(<span class="number">0x83 </span>- <span class="number">0x38</span>, registers.get_single(<span class="kw-2">&amp;</span>SingleRegister::A));
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="macro">assert_eq!</span>(<span class="number">0x83 </span>- <span class="number">0x38</span>, registers.get_single(SingleRegister::A));
 <a href=#377 id=377 data-nosnippet>377</a>        <span class="macro">assert!</span>(registers.is_negative());
 <a href=#378 id=378 data-nosnippet>378</a>
 <a href=#379 id=379 data-nosnippet>379</a>        Misc::DAA()
@@ -381,7 +381,7 @@
 <a href=#381 id=381 data-nosnippet>381</a>            .unwrap();
 <a href=#382 id=382 data-nosnippet>382</a>        <span class="macro">assert_eq!</span>(
 <a href=#383 id=383 data-nosnippet>383</a>            <span class="number">0x4Bu8</span>.wrapping_add(<span class="number">0xFA</span>),
-<a href=#384 id=384 data-nosnippet>384</a>            registers.get_single(<span class="kw-2">&amp;</span>SingleRegister::A)
+<a href=#384 id=384 data-nosnippet>384</a>            registers.get_single(SingleRegister::A)
 <a href=#385 id=385 data-nosnippet>385</a>        );
 <a href=#386 id=386 data-nosnippet>386</a>    }
 <a href=#387 id=387 data-nosnippet>387</a>
@@ -419,19 +419,19 @@
 <a href=#419 id=419 data-nosnippet>419</a>    </span><span class="kw">fn </span>cpl_flips_all_bits_in_the_a_register() {
 <a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">let </span>(<span class="kw-2">mut </span>registers, <span class="kw-2">mut </span>bus, <span class="kw-2">mut </span>cpu_flags) = setup();
 <a href=#421 id=421 data-nosnippet>421</a>
-<a href=#422 id=422 data-nosnippet>422</a>        registers.set_single(<span class="kw-2">&amp;</span>SingleRegister::A, <span class="number">0b0000_0000</span>);
+<a href=#422 id=422 data-nosnippet>422</a>        registers.set_single(SingleRegister::A, <span class="number">0b0000_0000</span>);
 <a href=#423 id=423 data-nosnippet>423</a>
 <a href=#424 id=424 data-nosnippet>424</a>        Misc::CPL()
 <a href=#425 id=425 data-nosnippet>425</a>            .execute(<span class="kw-2">&amp;mut </span>registers, <span class="kw-2">&amp;mut </span>bus, <span class="kw-2">&amp;mut </span>cpu_flags)
 <a href=#426 id=426 data-nosnippet>426</a>            .unwrap();
 <a href=#427 id=427 data-nosnippet>427</a>
-<a href=#428 id=428 data-nosnippet>428</a>        <span class="macro">assert_eq!</span>(<span class="number">0b1111_1111</span>, registers.get_single(<span class="kw-2">&amp;</span>SingleRegister::A));
+<a href=#428 id=428 data-nosnippet>428</a>        <span class="macro">assert_eq!</span>(<span class="number">0b1111_1111</span>, registers.get_single(SingleRegister::A));
 <a href=#429 id=429 data-nosnippet>429</a>
 <a href=#430 id=430 data-nosnippet>430</a>        Misc::CPL()
 <a href=#431 id=431 data-nosnippet>431</a>            .execute(<span class="kw-2">&amp;mut </span>registers, <span class="kw-2">&amp;mut </span>bus, <span class="kw-2">&amp;mut </span>cpu_flags)
 <a href=#432 id=432 data-nosnippet>432</a>            .unwrap();
 <a href=#433 id=433 data-nosnippet>433</a>
-<a href=#434 id=434 data-nosnippet>434</a>        <span class="macro">assert_eq!</span>(<span class="number">0b0000_0000</span>, registers.get_single(<span class="kw-2">&amp;</span>SingleRegister::A));
+<a href=#434 id=434 data-nosnippet>434</a>        <span class="macro">assert_eq!</span>(<span class="number">0b0000_0000</span>, registers.get_single(SingleRegister::A));
 <a href=#435 id=435 data-nosnippet>435</a>    }
 <a href=#436 id=436 data-nosnippet>436</a>
 <a href=#437 id=437 data-nosnippet>437</a>    <span class="attr">#[test]
